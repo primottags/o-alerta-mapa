@@ -177,7 +177,7 @@ function DemoSection() {
       n: "02",
       cor: "var(--accent)",
       titulo: "Comunidade confirma",
-      texto: "Vizinhos respondem “ainda está?”. Como no Waze com trânsito.",
+      texto: "Vizinhos respondem “ainda está?”. A confirmação mantém o mapa sempre atualizado.",
     },
     {
       n: "03",
@@ -285,7 +285,7 @@ function Modelo() {
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
-            { t: "Diferencial 1", h: "Confirmação comunitária tipo Waze", d: "Dado sempre atual, sem depender de auditoria." },
+            { t: "Diferencial 1", h: "Confirmação comunitária colaborativa", d: "Dado sempre atual, sem depender de auditoria." },
             { t: "Diferencial 2", h: "Foco vertical em saúde, assistência e ambiente", d: "Não é zeladoria genérica (buraco, iluminação)." },
             { t: "Diferencial 3", h: "Índice público de qualidade por região", d: "Comparável entre bairros e ao longo do tempo." },
           ].map((d) => (
