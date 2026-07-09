@@ -311,12 +311,13 @@ function Fechamento() {
     <section className="mesh-bg">
       <div className="mx-auto max-w-4xl px-5 py-24 text-center">
         <h2 className="font-display text-3xl font-bold tracking-tight md:text-5xl">
-          Belém tem <span style={{ color: "var(--primary)" }}>3 semanas</span> até a COP30
-          chamar o mundo pra cá.
+          Transformando reclamação em{" "}
+          <span style={{ color: "var(--primary)" }}>dado público</span>{" "}
+          sobre a Amazônia.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-          O Espia Só transforma cada reclamação em pressão coletiva — e em dado útil para quem
-          precisa responder. Piloto pronto para começar em um bairro.
+          O Espia Só une cidadania e ciência para entender, em tempo real, onde
+          faltam serviços essenciais à população da região tropical.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
