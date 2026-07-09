@@ -1,12 +1,12 @@
 import { Composition } from "remotion";
 import { MainVideo } from "./MainVideo";
 
-// ~28s at 30fps — walkthrough loopável
+// 29s at 30fps — walkthrough loopável
 export const RemotionRoot = () => (
   <Composition
     id="main"
     component={MainVideo}
-    durationInFrames={840}
+    durationInFrames={870}
     fps={30}
     width={1920}
     height={1080}
