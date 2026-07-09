@@ -54,11 +54,11 @@ function Hero() {
               className="h-2 w-2 rounded-full"
               style={{ background: "var(--saude)" }}
             />
-            Belém do Pará · piloto pré-COP30
+            Belém do Pará · piloto acadêmico
           </span>
 
           <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-foreground md:text-6xl">
-            O <span style={{ color: "var(--primary)" }}>Waze</span> das reclamações{" "}
+            O mapa colaborativo das reclamações{" "}
             <span
               className="rounded-md px-2"
               style={{ background: "var(--accent)", color: "var(--ink)" }}
