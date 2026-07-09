@@ -339,7 +339,7 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-xs text-muted-foreground">
         <Logo />
         <span>
-          Protótipo acadêmico · Engenharia Cartográfica & Agrimensura · Belém do Pará
+          Protótipo acadêmico · Inovação e Empreendedorismo · Mestrado Profissional em Uso Sustentável dos Recursos Naturais em Regiões Tropicais
         </span>
       </div>
     </footer>
