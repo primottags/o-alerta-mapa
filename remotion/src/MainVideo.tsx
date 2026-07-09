@@ -1,14 +1,23 @@
-import { AbsoluteFill, useCurrentFrame, useVideoConfig, interpolate, spring, Sequence } from "remotion";
-import { TransitionSeries, springTiming } from "@remotion/transitions";
-import { fade } from "@remotion/transitions/fade";
-import { slide } from "@remotion/transitions/slide";
+import {
+  AbsoluteFill,
+  useCurrentFrame,
+  useVideoConfig,
+  interpolate,
+  spring,
+  Img,
+  staticFile,
+  Sequence,
+} from "remotion";
 import { loadFont as loadSora } from "@remotion/google-fonts/Sora";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 
 const sora = loadSora("normal", { weights: ["600", "700", "800"], subsets: ["latin"] });
-const inter = loadInter("normal", { weights: ["400", "500", "600", "700"], subsets: ["latin"] });
+const inter = loadInter("normal", {
+  weights: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+});
 
-// palette
+// palette (matches app)
 const INK = "#0d1b26";
 const SAND = "#fbf7ee";
 const RIVER = "#0b6b78";
@@ -20,348 +29,716 @@ const AMBIENTE = "#4aa06b";
 const displayFF = sora.fontFamily;
 const bodyFF = inter.fontFamily;
 
+// ============== TIMELINE ==============
+// 30fps, 840 frames = 28s. Loopável.
+const T = {
+  splash: [0, 90] as const,
+  mapa: [90, 270] as const,
+  criar: [270, 450] as const,
+  feed: [450, 600] as const,
+  painel: [600, 780] as const,
+  outro: [780, 840] as const,
+};
+
+// Phone dimensions inside the 1920x1080 canvas
+const PHONE_W = 420;
+const PHONE_H = 880;
+const PHONE_LEFT = 1920 / 2 - PHONE_W / 2 + 340;
+const PHONE_TOP = 1080 / 2 - PHONE_H / 2;
+
+type Tab = "mapa" | "criar" | "feed" | "painel";
+
+const tabForFrame = (f: number): Tab => {
+  if (f < T.criar[0]) return "mapa";
+  if (f < T.feed[0]) return "criar";
+  if (f < T.painel[0]) return "feed";
+  return "painel";
+};
+
 export const MainVideo: React.FC = () => {
+  const frame = useCurrentFrame();
   return (
-    <AbsoluteFill style={{ background: SAND, fontFamily: bodyFF }}>
-      {/* persistent noise/grid background */}
+    <AbsoluteFill style={{ background: SAND, fontFamily: bodyFF, overflow: "hidden" }}>
       <PersistentBg />
 
-      <TransitionSeries>
-        <TransitionSeries.Sequence durationInFrames={100}>
-          <SceneLogo />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition timing={springTiming({ config: { damping: 200 }, durationInFrames: 18 })} presentation={fade()} />
+      {/* Left-side narration */}
+      <SideCopy />
 
-        <TransitionSeries.Sequence durationInFrames={150}>
-          <SceneProblema />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition timing={springTiming({ config: { damping: 200 }, durationInFrames: 20 })} presentation={slide({ direction: "from-right" })} />
+      {/* Phone */}
+      <div
+        style={{
+          position: "absolute",
+          left: PHONE_LEFT,
+          top: PHONE_TOP,
+          width: PHONE_W,
+          height: PHONE_H,
+        }}
+      >
+        <PhoneShell>
+          <ScreenSwitcher />
+          <BottomNav />
+        </PhoneShell>
+      </div>
 
-        <TransitionSeries.Sequence durationInFrames={170}>
-          <SceneCriar />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition timing={springTiming({ config: { damping: 200 }, durationInFrames: 20 })} presentation={fade()} />
+      {/* Cursor overlay */}
+      <Cursor />
 
-        <TransitionSeries.Sequence durationInFrames={160}>
-          <SceneMapa />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition timing={springTiming({ config: { damping: 200 }, durationInFrames: 20 })} presentation={slide({ direction: "from-right" })} />
+      {/* Splash overlay */}
+      {frame < T.splash[1] + 8 && <SplashOverlay />}
 
-        <TransitionSeries.Sequence durationInFrames={130}>
-          <ScenePainel />
-        </TransitionSeries.Sequence>
-        <TransitionSeries.Transition timing={springTiming({ config: { damping: 200 }, durationInFrames: 18 })} presentation={fade()} />
+      {/* Outro overlay */}
+      {frame >= T.outro[0] - 6 && <OutroOverlay />}
 
-        <TransitionSeries.Sequence durationInFrames={110}>
-          <SceneFinal />
-        </TransitionSeries.Sequence>
-      </TransitionSeries>
+      {/* Top-left brand mark (persistent after splash) */}
+      {frame >= T.splash[1] && frame < T.outro[0] && <BrandCorner />}
+
+      {/* Loop hint */}
+      <LoopChip />
     </AbsoluteFill>
   );
 };
 
-/* Persistent subtle river gradient */
+/* ---------------- background ---------------- */
 const PersistentBg: React.FC = () => {
   const frame = useCurrentFrame();
   const shift = Math.sin(frame / 60) * 20;
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(1200px 800px at ${50 + shift}% -10%, rgba(11,107,120,0.10), transparent 60%), radial-gradient(1000px 700px at ${20 - shift}% 110%, rgba(240,168,59,0.10), transparent 60%), ${SAND}`,
+        background: `radial-gradient(1400px 900px at ${50 + shift}% -10%, rgba(11,107,120,0.12), transparent 60%), radial-gradient(1100px 800px at ${20 - shift}% 110%, rgba(240,168,59,0.12), transparent 60%), ${SAND}`,
       }}
     />
   );
 };
 
-/* ---- Scene 1: Logo ---- */
-const SceneLogo: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s1 = spring({ frame, fps, config: { damping: 12 } });
-  const s2 = spring({ frame: frame - 12, fps, config: { damping: 14 } });
-  const s3 = spring({ frame: frame - 24, fps, config: { damping: 18 } });
-  return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 28, transform: `scale(${s1})` }}>
-        <LogoMark size={140} />
-        <div>
-          <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 120, color: INK, letterSpacing: -3, lineHeight: 1 }}>
-            Espia<span style={{ color: AMBER }}>Só</span>
-          </div>
-          <div style={{ opacity: s2, transform: `translateY(${(1 - s2) * 20}px)`, fontFamily: bodyFF, fontWeight: 500, fontSize: 28, color: RIVER, marginTop: 12 }}>
-            Reclamações públicas em tempo real
-          </div>
-        </div>
-      </div>
-      <div
-        style={{
-          marginTop: 60,
-          opacity: s3,
-          transform: `translateY(${(1 - s3) * 20}px)`,
-          fontFamily: displayFF,
-          fontWeight: 600,
-          fontSize: 22,
-          color: INK,
-          letterSpacing: 6,
-          textTransform: "uppercase",
-        }}
-      >
-        Belém · Pará · Brasil
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-const LogoMark: React.FC<{ size: number }> = ({ size }) => {
-  const frame = useCurrentFrame();
-  const pulse = 1 + Math.sin(frame / 8) * 0.05;
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill={RIVER} />
-      <circle cx="50" cy="50" r="34" fill={SAND} />
-      <circle cx="50" cy="50" r={16 * pulse} fill={AMBER} />
-      <path d="M50 92 L60 78 L40 78 Z" fill={RIVER} />
-    </svg>
-  );
-};
-
-/* ---- Scene 2: Problema (fragmentação) ---- */
-const SceneProblema: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const title = spring({ frame, fps, config: { damping: 18 } });
-  const items = ["OGM", "SESMA", "SEMAS", "Disque-100", "Cidade Linda", "Cidadão Online"];
-  return (
-    <AbsoluteFill style={{ padding: 100, justifyContent: "center" }}>
-      <div style={{ opacity: title, transform: `translateY(${(1 - title) * 30}px)` }}>
-        <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 32, color: SAUDE, letterSpacing: 4, textTransform: "uppercase" }}>
-          Hoje
-        </div>
-        <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 90, color: INK, letterSpacing: -2, lineHeight: 1.05, marginTop: 8 }}>
-          Reclamar em Belém é<br />
-          <span style={{ color: SAUDE }}>reclamar no vazio.</span>
-        </div>
-      </div>
-
-      <div style={{ marginTop: 60, display: "flex", flexWrap: "wrap", gap: 20 }}>
-        {items.map((it, i) => {
-          const s = spring({ frame: frame - 20 - i * 6, fps, config: { damping: 14 } });
-          const drift = Math.sin((frame + i * 20) / 30) * 6;
-          return (
-            <div
-              key={it}
-              style={{
-                opacity: s,
-                transform: `translateY(${(1 - s) * 40 + drift}px) rotate(${(i - 2.5) * 2}deg)`,
-                padding: "22px 34px",
-                background: "white",
-                border: `2px solid ${INK}10`,
-                borderRadius: 20,
-                fontFamily: bodyFF,
-                fontWeight: 700,
-                fontSize: 32,
-                color: INK,
-                boxShadow: "0 12px 30px rgba(13,27,38,0.10)",
-              }}
-            >
-              {it}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-/* ---- Scene 3: Criar reclamação (mock phone) ---- */
-const SceneCriar: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const phone = spring({ frame, fps, config: { damping: 18 } });
-  const cat = spring({ frame: frame - 25, fps, config: { damping: 12 } });
-  const foto = spring({ frame: frame - 55, fps, config: { damping: 14 } });
-  const loc = spring({ frame: frame - 85, fps, config: { damping: 14 } });
-  const publish = spring({ frame: frame - 120, fps, config: { damping: 10 } });
-  return (
-    <AbsoluteFill style={{ padding: 80 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 80, height: "100%" }}>
-        {/* left copy */}
-        <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 28, color: RIVER, letterSpacing: 4, textTransform: "uppercase" }}>
-            Passo 01
-          </div>
-          <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 84, color: INK, letterSpacing: -2, lineHeight: 1, marginTop: 12 }}>
-            O cidadão<br />cria o <span style={{ color: RIVER }}>PIN</span>.
-          </div>
-          <div style={{ fontFamily: bodyFF, fontWeight: 500, fontSize: 32, color: "#4a5b68", marginTop: 24, maxWidth: 520, lineHeight: 1.4 }}>
-            Foto, localização automática e categoria. <b style={{ color: INK }}>30 segundos.</b>
-          </div>
-        </div>
-
-        {/* phone */}
-        <Phone scale={phone}>
-          <div style={{ padding: 20, height: "100%", display: "flex", flexDirection: "column" }}>
-            <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 22, color: INK }}>Nova reclamação</div>
-            <div style={{ fontSize: 12, color: "#6b7a85", marginTop: 4 }}>Vai levar 30 segundos.</div>
-
-            <div style={{ marginTop: 18, fontSize: 11, fontWeight: 700, color: "#6b7a85", letterSpacing: 1, textTransform: "uppercase" }}>Categoria</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 6 }}>
-              {[
-                { l: "Saúde", c: SAUDE, e: "🏥", sel: true },
-                { l: "Assist.", c: ASSIST, e: "🤝", sel: false },
-                { l: "Ambiente", c: AMBIENTE, e: "🌳", sel: false },
-              ].map((c) => (
-                <div
-                  key={c.l}
-                  style={{
-                    padding: 10,
-                    borderRadius: 12,
-                    background: c.sel ? c.c : "white",
-                    border: `2px solid ${c.sel ? c.c : "#e5e7eb"}`,
-                    color: c.sel ? "white" : INK,
-                    textAlign: "center",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    transform: c.sel ? `scale(${cat})` : "scale(1)",
-                  }}
-                >
-                  <div style={{ fontSize: 22 }}>{c.e}</div>
-                  {c.l}
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 14, fontSize: 11, fontWeight: 700, color: "#6b7a85", letterSpacing: 1, textTransform: "uppercase" }}>Foto</div>
-            <div
-              style={{
-                marginTop: 6,
-                height: 90,
-                borderRadius: 12,
-                border: "2px dashed #d5dbe0",
-                background: "#f2f5f7",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 12,
-                color: "#6b7a85",
-                overflow: "hidden",
-                position: "relative",
-              }}
-            >
-              <div style={{
-                position: "absolute", inset: 0,
-                background: `linear-gradient(135deg, ${SAUDE}22, ${AMBER}22)`,
-                opacity: foto,
-              }} />
-              <span style={{ position: "relative", opacity: 1 - foto * 0.7 }}>📷 Tirar foto</span>
-              {foto > 0.6 && <span style={{ position: "absolute", fontSize: 40 }}>✓</span>}
-            </div>
-
-            <div style={{ marginTop: 14, fontSize: 11, fontWeight: 700, color: "#6b7a85", letterSpacing: 1, textTransform: "uppercase" }}>Local</div>
-            <div style={{ marginTop: 6, padding: 10, borderRadius: 12, background: "white", border: "1px solid #e5e7eb", opacity: loc, transform: `translateX(${(1 - loc) * -20}px)` }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: INK }}>📍 UPA da Sacramenta</div>
-              <div style={{ fontSize: 10, color: "#6b7a85" }}>Sacramenta · Belém/PA</div>
-            </div>
-
-            <div style={{ flex: 1 }} />
-            <div
-              style={{
-                marginTop: 12,
-                padding: "14px 0",
-                textAlign: "center",
-                background: RIVER,
-                color: "white",
-                fontFamily: displayFF,
-                fontWeight: 700,
-                fontSize: 15,
-                borderRadius: 14,
-                transform: `scale(${1 + publish * 0.02})`,
-                boxShadow: `0 10px 20px ${RIVER}55`,
-                opacity: publish > 0 ? 1 : 0.4,
-              }}
-            >
-              Publicar reclamação
-            </div>
-          </div>
-        </Phone>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-const Phone: React.FC<{ scale: number; children: React.ReactNode }> = ({ scale, children }) => {
+const BrandCorner: React.FC = () => {
   return (
     <div
       style={{
-        width: 380,
-        height: 780,
-        borderRadius: 52,
-        background: INK,
-        padding: 12,
-        boxShadow: "0 40px 80px rgba(13,27,38,0.35)",
-        transform: `scale(${scale})`,
+        position: "absolute",
+        top: 48,
+        left: 60,
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
       }}
     >
-      <div style={{ width: "100%", height: "100%", background: SAND, borderRadius: 42, overflow: "hidden", position: "relative" }}>
+      <Img src={staticFile("images/logo.png")} style={{ height: 64, width: "auto" }} />
+      <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 34, color: INK, letterSpacing: -1 }}>
+        Espia<span style={{ color: AMBER }}>Só</span>
+      </div>
+    </div>
+  );
+};
+
+const LoopChip: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const opacity = interpolate(
+    frame,
+    [0, 30, durationInFrames - 30, durationInFrames],
+    [0, 0.5, 0.5, 0],
+    { extrapolateRight: "clamp" },
+  );
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 40,
+        left: 60,
+        opacity,
+        fontFamily: bodyFF,
+        fontWeight: 600,
+        fontSize: 14,
+        color: INK,
+        letterSpacing: 3,
+        textTransform: "uppercase",
+      }}
+    >
+      Demo · loop
+    </div>
+  );
+};
+
+/* ---------------- splash ---------------- */
+const SplashOverlay: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const enter = spring({ frame, fps, config: { damping: 14 } });
+  const exit = interpolate(frame, [T.splash[1] - 20, T.splash[1] + 8], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const tag = spring({ frame: frame - 18, fps, config: { damping: 16 } });
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        background: SAND,
+        opacity: exit,
+      }}
+    >
+      <Img
+        src={staticFile("images/logo.png")}
+        style={{
+          height: 400,
+          width: "auto",
+          transform: `scale(${enter})`,
+        }}
+      />
+      <div
+        style={{
+          marginTop: 32,
+          opacity: tag,
+          transform: `translateY(${(1 - tag) * 20}px)`,
+          fontFamily: displayFF,
+          fontWeight: 700,
+          fontSize: 40,
+          color: INK,
+          letterSpacing: -1,
+        }}
+      >
+        Espia<span style={{ color: AMBER }}>Só</span> — reclamações públicas em tempo real
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------------- outro ---------------- */
+const OutroOverlay: React.FC = () => {
+  const frame = useCurrentFrame();
+  const local = frame - T.outro[0];
+  const fadeIn = interpolate(local, [-6, 20], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: "center",
+        justifyContent: "center",
+        background: SAND,
+        opacity: fadeIn,
+      }}
+    >
+      <Img src={staticFile("images/logo.png")} style={{ height: 320, width: "auto" }} />
+      <div
+        style={{
+          marginTop: 28,
+          fontFamily: displayFF,
+          fontWeight: 800,
+          fontSize: 56,
+          color: INK,
+          letterSpacing: -1.5,
+          textAlign: "center",
+          maxWidth: 1200,
+          lineHeight: 1.15,
+        }}
+      >
+        Da reclamação individual à <span style={{ color: AMBER }}>pressão coletiva.</span>
+      </div>
+      <div
+        style={{
+          marginTop: 22,
+          fontFamily: bodyFF,
+          fontWeight: 600,
+          fontSize: 20,
+          color: RIVER,
+          letterSpacing: 4,
+          textTransform: "uppercase",
+        }}
+      >
+        Belém · Pará
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------------- side copy ---------------- */
+const SideCopy: React.FC = () => {
+  const frame = useCurrentFrame();
+  if (frame < T.splash[1] || frame >= T.outro[0]) return null;
+
+  const scenes = [
+    {
+      range: T.mapa,
+      kicker: "Passo 01 · Ver",
+      title: "O mapa da cidade,",
+      titleAccent: "em tempo real.",
+      body: "PINs coloridos por categoria mostram onde o serviço público falhou agora.",
+    },
+    {
+      range: T.criar,
+      kicker: "Passo 02 · Criar",
+      title: "Reclamar leva",
+      titleAccent: "30 segundos.",
+      body: "Foto, localização automática e categoria. O cidadão vira sensor da cidade.",
+    },
+    {
+      range: T.feed,
+      kicker: "Passo 03 · Confirmar",
+      title: "A comunidade",
+      titleAccent: "confirma junto.",
+      body: "Como o Waze com trânsito — mas para saúde, assistência e meio ambiente.",
+    },
+    {
+      range: T.painel,
+      kicker: "Passo 04 · Agir",
+      title: "O gestor responde",
+      titleAccent: "em público.",
+      body: "Painel por bairro para secretarias, OSS e concessionárias. O ciclo fecha, transparente.",
+    },
+  ];
+
+  const active = scenes.find((s) => frame >= s.range[0] && frame < s.range[1]);
+  if (!active) return null;
+
+  const local = frame - active.range[0];
+  const dur = active.range[1] - active.range[0];
+  const enter = interpolate(local, [0, 20], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const exit = interpolate(local, [dur - 15, dur], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const opacity = Math.min(enter, exit);
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 100,
+        top: 220,
+        width: 720,
+        opacity,
+        transform: `translateY(${(1 - enter) * 20}px)`,
+      }}
+    >
+      <div
+        style={{
+          fontFamily: displayFF,
+          fontWeight: 700,
+          fontSize: 22,
+          color: RIVER,
+          letterSpacing: 5,
+          textTransform: "uppercase",
+        }}
+      >
+        {active.kicker}
+      </div>
+      <div
+        style={{
+          marginTop: 18,
+          fontFamily: displayFF,
+          fontWeight: 800,
+          fontSize: 88,
+          color: INK,
+          letterSpacing: -2,
+          lineHeight: 1.02,
+        }}
+      >
+        {active.title}
+        <br />
+        <span style={{ color: AMBER }}>{active.titleAccent}</span>
+      </div>
+      <div
+        style={{
+          marginTop: 30,
+          fontFamily: bodyFF,
+          fontWeight: 500,
+          fontSize: 28,
+          color: "#465864",
+          lineHeight: 1.4,
+          maxWidth: 640,
+        }}
+      >
+        {active.body}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- phone shell ---------------- */
+const PhoneShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const enter = spring({
+    frame: frame - (T.splash[1] - 20),
+    fps,
+    config: { damping: 18 },
+  });
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        borderRadius: 60,
+        background: INK,
+        padding: 14,
+        boxShadow: "0 50px 90px rgba(13,27,38,0.35)",
+        transform: `scale(${enter})`,
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          background: SAND,
+          borderRadius: 48,
+          overflow: "hidden",
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        {/* notch */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: 140,
+            height: 26,
+            background: INK,
+            borderBottomLeftRadius: 16,
+            borderBottomRightRadius: 16,
+            zIndex: 30,
+          }}
+        />
+        {/* status bar */}
+        <div
+          style={{
+            padding: "18px 26px 6px",
+            display: "flex",
+            justifyContent: "space-between",
+            fontSize: 13,
+            fontWeight: 700,
+            color: INK,
+          }}
+        >
+          <span>9:41</span>
+          <span>●●●● 100%</span>
+        </div>
         {children}
       </div>
     </div>
   );
 };
 
-/* ---- Scene 4: Mapa se enche de pins ---- */
-const SceneMapa: React.FC = () => {
+/* ---------------- screen switcher ---------------- */
+const ScreenSwitcher: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = spring({ frame, fps, config: { damping: 18 } });
+  const tab = tabForFrame(frame);
+  return (
+    <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
+      {tab === "mapa" && <MapaScreen />}
+      {tab === "criar" && <CriarScreen />}
+      {tab === "feed" && <FeedScreen />}
+      {tab === "painel" && <PainelScreen />}
+    </div>
+  );
+};
 
-  // Fake pin coordinates
-  const pins = [
-    { x: 22, y: 40, c: SAUDE }, { x: 34, y: 25, c: SAUDE },
-    { x: 48, y: 50, c: AMBIENTE }, { x: 60, y: 30, c: ASSIST },
-    { x: 70, y: 55, c: SAUDE }, { x: 80, y: 40, c: AMBIENTE },
-    { x: 30, y: 65, c: ASSIST }, { x: 55, y: 70, c: SAUDE },
-    { x: 72, y: 72, c: AMBIENTE }, { x: 42, y: 35, c: SAUDE },
-    { x: 65, y: 45, c: ASSIST }, { x: 50, y: 20, c: AMBIENTE },
-    { x: 25, y: 55, c: SAUDE }, { x: 78, y: 62, c: SAUDE },
+/* ---------------- bottom nav ---------------- */
+const BottomNav: React.FC = () => {
+  const frame = useCurrentFrame();
+  const active = tabForFrame(frame);
+  const items: { key: Tab; icon: string; label: string; big?: boolean }[] = [
+    { key: "mapa", icon: "🗺", label: "Mapa" },
+    { key: "criar", icon: "＋", label: "Criar", big: true },
+    { key: "feed", icon: "💬", label: "Feed" },
+    { key: "painel", icon: "📊", label: "Painel" },
   ];
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr 1fr 1fr",
+        borderTop: "1px solid #e5e7eb",
+        background: "white",
+        padding: "8px 0 14px",
+      }}
+    >
+      {items.map((it) => {
+        const isActive = active === it.key;
+        return (
+          <div
+            key={it.key}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 4,
+              fontSize: 12,
+              fontWeight: 700,
+              color: isActive ? RIVER : "#94a3b8",
+            }}
+          >
+            <div
+              style={{
+                fontSize: it.big ? 22 : 20,
+                width: it.big ? 40 : "auto",
+                height: it.big ? 40 : "auto",
+                borderRadius: it.big ? 999 : 0,
+                background: it.big ? RIVER : "transparent",
+                color: it.big ? "white" : undefined,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {it.icon}
+            </div>
+            {it.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+/* ---------------- cursor ---------------- */
+type CursorMove = { at: number; xPct: number; yPct: number; tap?: boolean };
+
+const CURSOR_PATH: CursorMove[] = [
+  // Enter during mapa
+  { at: T.mapa[0] + 10, xPct: 85, yPct: 90 },
+  { at: T.mapa[0] + 40, xPct: 55, yPct: 55, tap: true }, // tap pin
+  { at: T.mapa[0] + 110, xPct: 30, yPct: 80 },
+  // Move to Criar tab
+  { at: T.criar[0] - 20, xPct: 42, yPct: 96, tap: true },
+  { at: T.criar[0] + 30, xPct: 42, yPct: 96 },
+  // Tap Saúde category
+  { at: T.criar[0] + 60, xPct: 22, yPct: 30, tap: true },
+  // Tap Foto
+  { at: T.criar[0] + 95, xPct: 50, yPct: 46, tap: true },
+  // Tap Publicar
+  { at: T.criar[0] + 140, xPct: 50, yPct: 88, tap: true },
+  // Move to Feed tab
+  { at: T.feed[0] - 15, xPct: 60, yPct: 96, tap: true },
+  { at: T.feed[0] + 30, xPct: 60, yPct: 96 },
+  // Tap "Ainda está"
+  { at: T.feed[0] + 90, xPct: 82, yPct: 32, tap: true },
+  // Move to Painel tab
+  { at: T.painel[0] - 15, xPct: 80, yPct: 96, tap: true },
+  { at: T.painel[0] + 30, xPct: 80, yPct: 96 },
+  // Tap Responder publicamente
+  { at: T.painel[0] + 130, xPct: 45, yPct: 85, tap: true },
+  { at: T.outro[0] - 20, xPct: 95, yPct: 105 },
+];
+
+const Cursor: React.FC = () => {
+  const frame = useCurrentFrame();
+  if (frame < T.mapa[0] - 10 || frame >= T.outro[0] - 15) return null;
+
+  // find surrounding waypoints
+  let a = CURSOR_PATH[0];
+  let b = CURSOR_PATH[CURSOR_PATH.length - 1];
+  for (let i = 0; i < CURSOR_PATH.length - 1; i++) {
+    if (frame >= CURSOR_PATH[i].at && frame <= CURSOR_PATH[i + 1].at) {
+      a = CURSOR_PATH[i];
+      b = CURSOR_PATH[i + 1];
+      break;
+    }
+  }
+  const t = interpolate(frame, [a.at, b.at], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  // ease
+  const et = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const xPct = a.xPct + (b.xPct - a.xPct) * et;
+  const yPct = a.yPct + (b.yPct - a.yPct) * et;
+
+  const x = PHONE_LEFT + (xPct / 100) * PHONE_W;
+  const y = PHONE_TOP + (yPct / 100) * PHONE_H;
+
+  // tap ripple when close to a "tap" waypoint
+  const nearestTap = CURSOR_PATH.find(
+    (w) => w.tap && Math.abs(w.at - frame) < 12,
+  );
+  const tapT = nearestTap ? 1 - Math.abs(nearestTap.at - frame) / 12 : 0;
 
   return (
-    <AbsoluteFill style={{ padding: 80 }}>
-      <div style={{ opacity: t, transform: `translateY(${(1 - t) * 20}px)` }}>
-        <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 28, color: RIVER, letterSpacing: 4, textTransform: "uppercase" }}>Passo 02</div>
-        <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 78, color: INK, letterSpacing: -2, lineHeight: 1, marginTop: 12 }}>
-          A comunidade <span style={{ color: AMBER }}>confirma</span>.
+    <>
+      {nearestTap && (
+        <div
+          style={{
+            position: "absolute",
+            left:
+              PHONE_LEFT + (nearestTap.xPct / 100) * PHONE_W - 40,
+            top: PHONE_TOP + (nearestTap.yPct / 100) * PHONE_H - 40,
+            width: 80,
+            height: 80,
+            borderRadius: "50%",
+            border: `4px solid ${AMBER}`,
+            opacity: tapT * 0.7,
+            transform: `scale(${1 + (1 - tapT) * 1.4})`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      <div
+        style={{
+          position: "absolute",
+          left: x,
+          top: y,
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          background: `radial-gradient(circle at 30% 30%, white 0%, ${AMBER} 80%)`,
+          boxShadow: "0 6px 18px rgba(0,0,0,0.35)",
+          transform: "translate(-50%, -50%)",
+          border: "3px solid white",
+          pointerEvents: "none",
+          zIndex: 40,
+        }}
+      />
+    </>
+  );
+};
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+
+/* ---- MAPA ---- */
+const PINS = [
+  { x: 22, y: 40, c: SAUDE, sel: false, label: "UPA Sacramenta" },
+  { x: 34, y: 25, c: SAUDE, sel: false },
+  { x: 48, y: 50, c: AMBIENTE, sel: false },
+  { x: 60, y: 30, c: ASSIST, sel: false },
+  { x: 55, y: 55, c: SAUDE, sel: true, label: "UPA do Guamá" }, // matches cursor tap
+  { x: 80, y: 40, c: AMBIENTE, sel: false },
+  { x: 30, y: 65, c: ASSIST, sel: false },
+  { x: 72, y: 60, c: AMBIENTE, sel: false },
+  { x: 42, y: 35, c: SAUDE, sel: false },
+  { x: 65, y: 45, c: ASSIST, sel: false },
+  { x: 25, y: 55, c: SAUDE, sel: false },
+];
+
+const MapaScreen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const local = frame - T.mapa[0];
+  const cardShow = spring({
+    frame: frame - (T.mapa[0] + 45),
+    fps,
+    config: { damping: 16 },
+  });
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+      {/* search bar */}
+      <div style={{ padding: "10px 14px", display: "flex", gap: 8 }}>
+        <div
+          style={{
+            flex: 1,
+            background: "white",
+            border: "1px solid #e5e7eb",
+            borderRadius: 999,
+            padding: "8px 14px",
+            fontSize: 13,
+            color: "#94a3b8",
+            fontWeight: 500,
+          }}
+        >
+          🔍 Buscar em Belém
         </div>
-        <div style={{ fontFamily: bodyFF, fontSize: 28, color: "#4a5b68", marginTop: 16 }}>
-          Como o Waze com trânsito — mas para serviços públicos.
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            background: "white",
+            border: "1px solid #e5e7eb",
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          ⚙
         </div>
       </div>
 
       {/* map surface */}
-      <div style={{ marginTop: 40, flex: 1, borderRadius: 32, position: "relative", overflow: "hidden", boxShadow: "0 30px 60px rgba(13,27,38,0.15)", background: "#c8dfe0" }}>
-        <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} viewBox="0 0 100 60" preserveAspectRatio="none">
+      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
+        <svg
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
           <defs>
-            <linearGradient id="mapg" x1="0" x2="1" y1="0" y2="1">
+            <linearGradient id="mapg2" x1="0" x2="1" y1="0" y2="1">
               <stop offset="0" stopColor="#dfece7" />
-              <stop offset="1" stopColor="#c1d8db" />
+              <stop offset="1" stopColor="#bfd6da" />
             </linearGradient>
           </defs>
-          <rect width="100" height="60" fill="url(#mapg)" />
-          {/* rio */}
-          <path d="M-5 48 Q 25 40 45 46 T 105 44 L 105 65 L -5 65 Z" fill={RIVER} opacity="0.35" />
-          {/* streets */}
-          {[10, 20, 30, 40, 50].map((y) => (
-            <path key={y} d={`M0 ${y} L100 ${y - 1}`} stroke="white" strokeWidth="0.35" opacity="0.7" />
+          <rect width="100" height="100" fill="url(#mapg2)" />
+          <path
+            d="M-5 80 Q 25 65 45 75 T 105 72 L 105 110 L -5 110 Z"
+            fill={RIVER}
+            opacity="0.35"
+          />
+          {[15, 30, 50, 65].map((y) => (
+            <path
+              key={y}
+              d={`M0 ${y} L100 ${y - 1}`}
+              stroke="white"
+              strokeWidth="0.4"
+              opacity="0.7"
+            />
           ))}
-          {[15, 30, 45, 60, 75, 90].map((x) => (
-            <path key={x} d={`M${x} 0 L${x + 1} 60`} stroke="white" strokeWidth="0.35" opacity="0.6" />
+          {[20, 45, 70, 90].map((x) => (
+            <path
+              key={x}
+              d={`M${x} 0 L${x + 1} 100`}
+              stroke="white"
+              strokeWidth="0.35"
+              opacity="0.6"
+            />
           ))}
         </svg>
 
-        {pins.map((p, i) => {
-          const s = spring({ frame: frame - 10 - i * 6, fps, config: { damping: 10 } });
-          const pulse = Math.max(0, 1 - ((frame - 10 - i * 6) / 30));
+        {/* legend */}
+        <div
+          style={{
+            position: "absolute",
+            left: 12,
+            top: 12,
+            background: "rgba(255,255,255,0.9)",
+            padding: "8px 10px",
+            borderRadius: 12,
+            fontSize: 11,
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
+        >
+          {[
+            { c: SAUDE, l: "Saúde" },
+            { c: ASSIST, l: "Assistência" },
+            { c: AMBIENTE, l: "Ambiente" },
+          ].map((r) => (
+            <div key={r.l} style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+              <div style={{ width: 10, height: 10, borderRadius: "50%", background: r.c }} />
+              {r.l}
+            </div>
+          ))}
+        </div>
+
+        {/* pins */}
+        {PINS.map((p, i) => {
+          const s = spring({
+            frame: local - 5 - i * 3,
+            fps,
+            config: { damping: 12 },
+          });
+          const pulse = p.sel && frame >= T.mapa[0] + 40 ? Math.max(0, 1 - ((frame - (T.mapa[0] + 40)) / 30)) : 0;
           return (
             <div
               key={i}
@@ -377,83 +754,357 @@ const SceneMapa: React.FC = () => {
                   style={{
                     position: "absolute",
                     left: "50%",
-                    top: "70%",
-                    width: 60,
-                    height: 60,
+                    top: "80%",
                     marginLeft: -30,
                     marginTop: -30,
+                    width: 60,
+                    height: 60,
                     borderRadius: "50%",
                     background: p.c,
-                    opacity: pulse * 0.4,
+                    opacity: pulse * 0.5,
                     transform: `scale(${1 + (1 - pulse) * 2})`,
                   }}
                 />
               )}
-              <svg width="44" height="56" viewBox="0 0 26 34">
-                <path d="M13 0 C 5.8 0 0 5.8 0 13 C 0 22 13 34 13 34 C 13 34 26 22 26 13 C 26 5.8 20.2 0 13 0 Z" fill={p.c} />
+              <svg width={p.sel ? 40 : 28} height={p.sel ? 52 : 36} viewBox="0 0 26 34">
+                <path
+                  d="M13 0 C 5.8 0 0 5.8 0 13 C 0 22 13 34 13 34 C 13 34 26 22 26 13 C 26 5.8 20.2 0 13 0 Z"
+                  fill={p.c}
+                />
                 <circle cx="13" cy="13" r="5" fill="white" />
               </svg>
             </div>
           );
         })}
       </div>
-    </AbsoluteFill>
+
+      {/* selected card */}
+      {cardShow > 0.01 && (
+        <div
+          style={{
+            margin: "0 12px 12px",
+            background: "white",
+            borderRadius: 20,
+            padding: 14,
+            boxShadow: "0 12px 30px rgba(0,0,0,0.12)",
+            transform: `translateY(${(1 - cardShow) * 40}px)`,
+            opacity: cardShow,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <div
+                  style={{
+                    background: SAUDE,
+                    color: "white",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: 999,
+                    textTransform: "uppercase",
+                    letterSpacing: 0.5,
+                  }}
+                >
+                  Saúde
+                </div>
+                <div style={{ fontSize: 11, color: "#94a3b8" }}>há 34 min</div>
+              </div>
+              <div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: INK, lineHeight: 1.2 }}>
+                Fila de 6h para consulta
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b" }}>UPA do Guamá</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 22, fontWeight: 800, color: INK }}>94%</div>
+              <div style={{ fontSize: 9, fontWeight: 700, color: "#94a3b8", lineHeight: 1.1 }}>
+                dizem que
+                <br />
+                ainda está
+              </div>
+            </div>
+          </div>
+          <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div
+              style={{
+                background: RIVER,
+                color: "white",
+                textAlign: "center",
+                padding: "10px 0",
+                borderRadius: 12,
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              ✓ Ainda está
+            </div>
+            <div
+              style={{
+                background: "white",
+                border: "1px solid #e5e7eb",
+                color: INK,
+                textAlign: "center",
+                padding: "10px 0",
+                borderRadius: 12,
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              ✗ Já resolveu
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
-/* ---- Scene 5: Painel gestor / índice público ---- */
-const ScenePainel: React.FC = () => {
+/* ---- CRIAR ---- */
+const CriarScreen: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = spring({ frame, fps, config: { damping: 18 } });
+  const local = frame - T.criar[0];
+  const catSel = spring({ frame: local - 55, fps, config: { damping: 12 } });
+  const foto = spring({ frame: local - 90, fps, config: { damping: 14 } });
+  const pub = spring({ frame: local - 130, fps, config: { damping: 12 } });
+
+  return (
+    <div style={{ padding: "14px 18px", display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
+      <div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: INK }}>Nova reclamação</div>
+        <div style={{ fontSize: 12, color: "#64748b" }}>Vai levar 30 segundos.</div>
+      </div>
+
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 1, textTransform: "uppercase" }}>Categoria</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+        {[
+          { l: "Saúde", c: SAUDE, e: "🏥", sel: true },
+          { l: "Assist.", c: ASSIST, e: "🤝", sel: false },
+          { l: "Ambiente", c: AMBIENTE, e: "🌳", sel: false },
+        ].map((c) => (
+          <div
+            key={c.l}
+            style={{
+              padding: 12,
+              borderRadius: 14,
+              background: c.sel ? c.c : "white",
+              border: `2px solid ${c.sel ? c.c : "#e5e7eb"}`,
+              color: c.sel ? "white" : INK,
+              textAlign: "center",
+              fontSize: 12,
+              fontWeight: 700,
+              transform: c.sel ? `scale(${1 + catSel * 0.05})` : "scale(1)",
+            }}
+          >
+            <div style={{ fontSize: 24 }}>{c.e}</div>
+            {c.l}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 1, textTransform: "uppercase" }}>Foto</div>
+      <div
+        style={{
+          height: 100,
+          borderRadius: 14,
+          border: "2px dashed #d5dbe0",
+          background: `linear-gradient(135deg, ${SAUDE}${foto > 0.3 ? "40" : "00"}, ${AMBER}${foto > 0.3 ? "40" : "00"}), #f2f5f7`,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 13,
+          color: "#64748b",
+          fontWeight: 600,
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        {foto < 0.5 ? "📷 Tirar foto do local" : <span style={{ fontSize: 36 }}>✓ Foto pronta</span>}
+      </div>
+
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 1, textTransform: "uppercase" }}>Local</div>
+      <div
+        style={{
+          padding: 12,
+          borderRadius: 14,
+          background: "white",
+          border: "1px solid #e5e7eb",
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+        }}
+      >
+        <div style={{ fontSize: 20 }}>📍</div>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: INK }}>UPA da Sacramenta</div>
+          <div style={{ fontSize: 11, color: "#94a3b8" }}>Sacramenta · Belém/PA</div>
+        </div>
+      </div>
+
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 1, textTransform: "uppercase" }}>Descrição</div>
+      <div style={{ padding: 10, borderRadius: 14, background: "white", border: "1px solid #e5e7eb", fontSize: 12, color: INK, lineHeight: 1.4 }}>
+        Cheguei com minha mãe com febre. Farmácia sem dipirona há 3 dias.
+      </div>
+
+      <div style={{ flex: 1 }} />
+      <div
+        style={{
+          padding: "14px 0",
+          textAlign: "center",
+          background: RIVER,
+          color: "white",
+          fontWeight: 800,
+          fontSize: 15,
+          borderRadius: 16,
+          boxShadow: `0 10px 20px ${RIVER}55`,
+          transform: `scale(${1 + pub * 0.03})`,
+        }}
+      >
+        {pub > 0.7 ? "✓ Publicada!" : "Publicar reclamação"}
+      </div>
+    </div>
+  );
+};
+
+/* ---- FEED ---- */
+const FEED_ITEMS = [
+  { cat: SAUDE, emoji: "🏥", title: "Fila de 6h para consulta", place: "UPA do Guamá · há 34 min", desc: "Só 1 clínico geral atendendo. Idosos esperando sentados no chão.", conf: 132, still: 94, tag: "Respondendo" as const },
+  { cat: SAUDE, emoji: "🏥", title: "Falta de dipirona injetável", place: "UPA Sacramenta · há 12 min", desc: "Farmácia da UPA sem dipirona injetável há 3 dias.", conf: 47, still: 89, tag: null as string | null },
+  { cat: ASSIST, emoji: "🤝", title: "CRAS fechado sem aviso", place: "CRAS Terra Firme · há 1 h", desc: "Portão fechado, sem cartaz explicando.", conf: 23, still: 71, tag: null },
+  { cat: AMBIENTE, emoji: "🌳", title: "Igarapé com óleo", place: "Tucunduba · há 2 h", desc: "Mancha de óleo descendo. Peixes mortos.", conf: 88, still: 82, tag: null },
+];
+
+const FeedScreen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const local = frame - T.feed[0];
+  const tapAt = 85; // "Ainda está" tap moment
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+      <div style={{ padding: "10px 18px 4px" }}>
+        <div style={{ fontSize: 20, fontWeight: 800, color: INK }}>Perto de você</div>
+        <div style={{ fontSize: 12, color: "#64748b" }}>Confirme se o problema ainda está acontecendo</div>
+      </div>
+      <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 10, overflow: "hidden" }}>
+        {FEED_ITEMS.map((it, i) => {
+          const s = spring({ frame: local - 8 - i * 8, fps, config: { damping: 16 } });
+          const tapped = i === 0 && local > tapAt;
+          const confDelta = tapped ? interpolate(local, [tapAt, tapAt + 15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
+          return (
+            <div
+              key={i}
+              style={{
+                background: "white",
+                border: "1px solid #e5e7eb",
+                borderRadius: 18,
+                padding: 12,
+                opacity: s,
+                transform: `translateY(${(1 - s) * 20}px)`,
+                boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: it.cat + "22", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
+                  {it.emoji}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: INK, lineHeight: 1.15 }}>{it.title}</div>
+                  <div style={{ fontSize: 10, color: "#94a3b8" }}>{it.place}</div>
+                </div>
+                {it.tag && (
+                  <div style={{ background: AMBER, color: "white", padding: "3px 8px", borderRadius: 999, fontSize: 9, fontWeight: 800 }}>
+                    {it.tag}
+                  </div>
+                )}
+              </div>
+              <div style={{ marginTop: 6, fontSize: 11, color: INK, lineHeight: 1.35 }}>{it.desc}</div>
+              <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 600 }}>
+                  👥 {it.conf + Math.round(confDelta)} confirmações · <span style={{ color: SAUDE, fontWeight: 800 }}>{it.still}% ainda</span>
+                </div>
+                <div
+                  style={{
+                    background: tapped ? AMBIENTE : RIVER,
+                    color: "white",
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    fontSize: 10,
+                    fontWeight: 800,
+                    transform: tapped ? `scale(${1 + confDelta * 0.08})` : "scale(1)",
+                  }}
+                >
+                  {tapped ? "✓ Confirmado" : "Ainda está"}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* ---- PAINEL ---- */
+const PainelScreen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const local = frame - T.painel[0];
   const bars = [
     { b: "Guamá", v: 100, n: 47 },
     { b: "Sacramenta", v: 70, n: 33 },
     { b: "Terra Firme", v: 62, n: 29 },
     { b: "Pedreira", v: 45, n: 21 },
   ];
+  const stats = [
+    { l: "Alertas hoje", v: 128, c: RIVER },
+    { l: "Abertos", v: 87, c: SAUDE },
+    { l: "Respondendo", v: 24, c: AMBER },
+  ];
   return (
-    <AbsoluteFill style={{ padding: 80, alignItems: "center", justifyContent: "center" }}>
-      <div style={{ display: "flex", gap: 80, alignItems: "center", width: "100%" }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 28, color: AMBER, letterSpacing: 4, textTransform: "uppercase" }}>
-            Passo 03
-          </div>
-          <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 82, color: INK, letterSpacing: -2, lineHeight: 1, marginTop: 12 }}>
-            O gestor<br />responde <span style={{ color: AMBER }}>em público.</span>
-          </div>
-          <div style={{ fontFamily: bodyFF, fontSize: 26, color: "#4a5b68", marginTop: 20, maxWidth: 520, lineHeight: 1.4 }}>
-            Painel por bairro para OSS, concessionárias e secretarias. O ciclo fecha, transparente.
-          </div>
+    <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10, height: "100%", background: "#f6f7f9" }}>
+      <div style={{ background: INK, color: SAND, padding: "10px 14px", borderRadius: 14, fontSize: 12, fontWeight: 700, letterSpacing: 1 }}>
+        Painel · Secretaria Municipal
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+        {stats.map((s, i) => {
+          const t = spring({ frame: local - 5 - i * 5, fps, config: { damping: 16 } });
+          return (
+            <div key={s.l} style={{ background: "white", padding: 10, borderRadius: 14 }}>
+              <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700 }}>{s.l}</div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: s.c, lineHeight: 1 }}>{Math.round(s.v * t)}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ background: "white", padding: 12, borderRadius: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: INK }}>Bairros críticos</div>
+          <div style={{ fontSize: 10, color: "#94a3b8" }}>7 dias</div>
         </div>
-
-        <div style={{ width: 620, background: INK, borderRadius: 32, padding: 34, color: SAND, boxShadow: "0 40px 80px rgba(13,27,38,0.35)", transform: `scale(${t})` }}>
-          <div style={{ fontFamily: bodyFF, fontSize: 14, opacity: 0.7, letterSpacing: 2, textTransform: "uppercase" }}>Painel de gestão</div>
-          <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 30, marginTop: 4 }}>Bairros críticos · 7 dias</div>
-
-          <div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 18 }}>
-            {bars.map((b, i) => {
-              const w = spring({ frame: frame - 15 - i * 8, fps, config: { damping: 18 } });
-              return (
-                <div key={b.b}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontFamily: bodyFF, fontWeight: 600, fontSize: 20, marginBottom: 8 }}>
-                    <span>{b.b}</span>
-                    <span style={{ color: AMBER }}>{Math.round(b.n * w)}</span>
-                  </div>
-                  <div style={{ height: 14, background: "rgba(255,255,255,0.08)", borderRadius: 999, overflow: "hidden" }}>
-                    <div style={{ height: "100%", width: `${b.v * w}%`, background: `linear-gradient(90deg, ${RIVER}, ${AMBER})`, borderRadius: 999 }} />
-                  </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {bars.map((b, i) => {
+            const w = spring({ frame: local - 25 - i * 8, fps, config: { damping: 18 } });
+            return (
+              <div key={b.b}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, color: INK }}>
+                  <span>{b.b}</span>
+                  <span>{Math.round(b.n * w)}</span>
                 </div>
-              );
-            })}
-          </div>
-
-          <Sequence from={80}>
-            <AlertPill />
-          </Sequence>
+                <div style={{ marginTop: 4, height: 8, background: "#eef1f4", borderRadius: 999, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${b.v * w}%`, background: `linear-gradient(90deg, ${RIVER}, ${AMBER})`, borderRadius: 999 }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-    </AbsoluteFill>
+
+      <Sequence from={T.painel[0] + 100 - T.painel[0]}>
+        <AlertPill />
+      </Sequence>
+    </div>
   );
 };
 
@@ -464,61 +1115,26 @@ const AlertPill: React.FC = () => {
   return (
     <div
       style={{
-        marginTop: 24,
-        padding: 18,
+        padding: 12,
         borderRadius: 16,
         background: SAUDE,
+        color: "white",
         display: "flex",
+        gap: 10,
         alignItems: "center",
-        gap: 14,
-        transform: `translateY(${(1 - s) * 20}px) scale(${s})`,
+        transform: `translateY(${(1 - s) * 20}px) scale(${0.9 + s * 0.1})`,
+        opacity: s,
+        boxShadow: `0 12px 24px ${SAUDE}55`,
       }}
     >
-      <div style={{ fontSize: 30 }}>🚨</div>
-      <div>
-        <div style={{ fontFamily: displayFF, fontWeight: 700, fontSize: 18 }}>Alerta recorrente</div>
-        <div style={{ fontFamily: bodyFF, fontSize: 14, opacity: 0.9 }}>Falta de dipirona · UPA da Sacramenta · 47 confirmações</div>
+      <div style={{ fontSize: 24 }}>🚨</div>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 12, fontWeight: 800 }}>Alerta recorrente</div>
+        <div style={{ fontSize: 10, opacity: 0.9 }}>UPA Sacramenta · 47 confirmações</div>
+      </div>
+      <div style={{ background: "white", color: SAUDE, padding: "6px 10px", borderRadius: 999, fontSize: 10, fontWeight: 800 }}>
+        Responder
       </div>
     </div>
-  );
-};
-
-/* ---- Scene 6: Final ---- */
-const SceneFinal: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s1 = spring({ frame, fps, config: { damping: 14 } });
-  const s2 = spring({ frame: frame - 20, fps, config: { damping: 16 } });
-  const under = interpolate(frame, [30, 70], [0, 100], { extrapolateRight: "clamp" });
-  return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", background: INK }}>
-      <div style={{ transform: `scale(${s1})`, display: "flex", alignItems: "center", gap: 30 }}>
-        <LogoMark size={110} />
-        <div style={{ fontFamily: displayFF, fontWeight: 800, fontSize: 130, color: SAND, letterSpacing: -3, lineHeight: 1 }}>
-          Espia<span style={{ color: AMBER }}>Só</span>
-        </div>
-      </div>
-      <div
-        style={{
-          marginTop: 36,
-          opacity: s2,
-          fontFamily: displayFF,
-          fontWeight: 600,
-          fontSize: 36,
-          color: SAND,
-          textAlign: "center",
-          maxWidth: 900,
-          lineHeight: 1.3,
-        }}
-      >
-        Da reclamação individual à <span style={{ color: AMBER }}>pressão coletiva.</span>
-      </div>
-      <div style={{ marginTop: 30, height: 4, width: 400, background: "rgba(251,247,238,0.15)", borderRadius: 999, overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${under}%`, background: AMBER }} />
-      </div>
-      <div style={{ marginTop: 20, opacity: s2, fontFamily: bodyFF, fontWeight: 500, fontSize: 20, color: SAND, opacity: 0.6, letterSpacing: 4, textTransform: "uppercase" }}>
-        Belém · Pré-COP30 · 2026
-      </div>
-    </AbsoluteFill>
   );
 };
