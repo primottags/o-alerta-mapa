@@ -6,7 +6,6 @@ import {
   spring,
   Img,
   staticFile,
-  Sequence,
 } from "remotion";
 import { loadFont as loadSora } from "@remotion/google-fonts/Sora";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
@@ -30,14 +29,14 @@ const displayFF = sora.fontFamily;
 const bodyFF = inter.fontFamily;
 
 // ============== TIMELINE ==============
-// 30fps, 840 frames = 28s. Loopável.
+// 30fps, 870 frames = 29s. Loopável.
 const T = {
   splash: [0, 90] as const,
   mapa: [90, 270] as const,
   criar: [270, 450] as const,
-  feed: [450, 600] as const,
-  painel: [600, 780] as const,
-  outro: [780, 840] as const,
+  feed: [450, 660] as const,
+  banco: [660, 810] as const,
+  outro: [810, 870] as const,
 };
 
 // Phone dimensions inside the 1920x1080 canvas
@@ -46,53 +45,56 @@ const PHONE_H = 880;
 const PHONE_LEFT = 1920 / 2 - PHONE_W / 2 + 340;
 const PHONE_TOP = 1080 / 2 - PHONE_H / 2;
 
-type Tab = "mapa" | "criar" | "feed" | "painel";
+type Tab = "mapa" | "criar" | "feed";
 
 const tabForFrame = (f: number): Tab => {
   if (f < T.criar[0]) return "mapa";
   if (f < T.feed[0]) return "criar";
-  if (f < T.painel[0]) return "feed";
-  return "painel";
+  return "feed";
 };
 
 export const MainVideo: React.FC = () => {
   const frame = useCurrentFrame();
+  const inBanco = frame >= T.banco[0] && frame < T.outro[0];
+  const inOutro = frame >= T.outro[0];
   return (
     <AbsoluteFill style={{ background: SAND, fontFamily: bodyFF, overflow: "hidden" }}>
       <PersistentBg />
 
-      {/* Left-side narration */}
-      <SideCopy />
-
-      {/* Phone */}
-      <div
-        style={{
-          position: "absolute",
-          left: PHONE_LEFT,
-          top: PHONE_TOP,
-          width: PHONE_W,
-          height: PHONE_H,
-        }}
-      >
-        <PhoneShell>
-          <ScreenSwitcher />
-          <BottomNav />
-        </PhoneShell>
-      </div>
-
-      {/* Cursor overlay */}
-      <Cursor />
+      {/* Phone walkthrough — hidden during banco/outro */}
+      {!inBanco && !inOutro && (
+        <>
+          <SideCopy />
+          <div
+            style={{
+              position: "absolute",
+              left: PHONE_LEFT,
+              top: PHONE_TOP,
+              width: PHONE_W,
+              height: PHONE_H,
+            }}
+          >
+            <PhoneShell>
+              <ScreenSwitcher />
+              <BottomNav />
+            </PhoneShell>
+          </div>
+          <Cursor />
+        </>
+      )}
 
       {/* Splash overlay */}
       {frame < T.splash[1] + 8 && <SplashOverlay />}
 
+      {/* Banco de dados scene */}
+      {inBanco && <BancoScene />}
+
       {/* Outro overlay */}
       {frame >= T.outro[0] - 6 && <OutroOverlay />}
 
-      {/* Top-left brand mark (persistent after splash) */}
+      {/* Top-left brand mark (persistent after splash, hidden in outro) */}
       {frame >= T.splash[1] && frame < T.outro[0] && <BrandCorner />}
 
-      {/* Loop hint */}
       <LoopChip />
     </AbsoluteFill>
   );
@@ -199,7 +201,7 @@ const SplashOverlay: React.FC = () => {
           letterSpacing: -1,
         }}
       >
-        Espia<span style={{ color: AMBER }}>Só</span> — reclamações públicas em tempo real
+        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>solução</span>.
       </div>
     </AbsoluteFill>
   );
@@ -232,11 +234,11 @@ const OutroOverlay: React.FC = () => {
           color: INK,
           letterSpacing: -1.5,
           textAlign: "center",
-          maxWidth: 1200,
+          maxWidth: 1300,
           lineHeight: 1.15,
         }}
       >
-        Da reclamação individual à <span style={{ color: AMBER }}>pressão coletiva.</span>
+        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>solução</span>.
       </div>
       <div
         style={{
@@ -258,7 +260,7 @@ const OutroOverlay: React.FC = () => {
 /* ---------------- side copy ---------------- */
 const SideCopy: React.FC = () => {
   const frame = useCurrentFrame();
-  if (frame < T.splash[1] || frame >= T.outro[0]) return null;
+  if (frame < T.splash[1] || frame >= T.banco[0]) return null;
 
   const scenes = [
     {
@@ -277,17 +279,10 @@ const SideCopy: React.FC = () => {
     },
     {
       range: T.feed,
-      kicker: "Passo 03 · Confirmar",
+      kicker: "Passo 03 · Validar",
       title: "A comunidade",
       titleAccent: "confirma junto.",
-      body: "Como o Waze com trânsito — mas para saúde, assistência e meio ambiente.",
-    },
-    {
-      range: T.painel,
-      kicker: "Passo 04 · Agir",
-      title: "O gestor responde",
-      titleAccent: "em público.",
-      body: "Painel por bairro para secretarias, OSS e concessionárias. O ciclo fecha, transparente.",
+      body: "Como o Waze com trânsito — cada vizinho confirma se o problema ainda está acontecendo.",
     },
   ];
 
@@ -394,7 +389,6 @@ const PhoneShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           flexDirection: "column",
         }}
       >
-        {/* notch */}
         <div
           style={{
             position: "absolute",
@@ -409,7 +403,6 @@ const PhoneShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             zIndex: 30,
           }}
         />
-        {/* status bar */}
         <div
           style={{
             padding: "18px 26px 6px",
@@ -438,7 +431,6 @@ const ScreenSwitcher: React.FC = () => {
       {tab === "mapa" && <MapaScreen />}
       {tab === "criar" && <CriarScreen />}
       {tab === "feed" && <FeedScreen />}
-      {tab === "painel" && <PainelScreen />}
     </div>
   );
 };
@@ -451,13 +443,12 @@ const BottomNav: React.FC = () => {
     { key: "mapa", icon: "🗺", label: "Mapa" },
     { key: "criar", icon: "＋", label: "Criar", big: true },
     { key: "feed", icon: "💬", label: "Feed" },
-    { key: "painel", icon: "📊", label: "Painel" },
   ];
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "1fr 1fr 1fr 1fr",
+        gridTemplateColumns: "1fr 1fr 1fr",
         borderTop: "1px solid #e5e7eb",
         background: "white",
         padding: "8px 0 14px",
@@ -504,38 +495,36 @@ const BottomNav: React.FC = () => {
 /* ---------------- cursor ---------------- */
 type CursorMove = { at: number; xPct: number; yPct: number; tap?: boolean };
 
+// tab x positions with 3 tabs: 16%, 50%, 84%
 const CURSOR_PATH: CursorMove[] = [
-  // Enter during mapa
   { at: T.mapa[0] + 10, xPct: 85, yPct: 90 },
   { at: T.mapa[0] + 40, xPct: 55, yPct: 55, tap: true }, // tap pin
   { at: T.mapa[0] + 110, xPct: 30, yPct: 80 },
   // Move to Criar tab
-  { at: T.criar[0] - 20, xPct: 42, yPct: 96, tap: true },
-  { at: T.criar[0] + 30, xPct: 42, yPct: 96 },
-  // Tap Saúde category
+  { at: T.criar[0] - 20, xPct: 50, yPct: 96, tap: true },
+  { at: T.criar[0] + 30, xPct: 50, yPct: 96 },
+  // Tap Saúde
   { at: T.criar[0] + 60, xPct: 22, yPct: 30, tap: true },
   // Tap Foto
   { at: T.criar[0] + 95, xPct: 50, yPct: 46, tap: true },
   // Tap Publicar
   { at: T.criar[0] + 140, xPct: 50, yPct: 88, tap: true },
   // Move to Feed tab
-  { at: T.feed[0] - 15, xPct: 60, yPct: 96, tap: true },
-  { at: T.feed[0] + 30, xPct: 60, yPct: 96 },
-  // Tap "Ainda está"
-  { at: T.feed[0] + 90, xPct: 82, yPct: 32, tap: true },
-  // Move to Painel tab
-  { at: T.painel[0] - 15, xPct: 80, yPct: 96, tap: true },
-  { at: T.painel[0] + 30, xPct: 80, yPct: 96 },
-  // Tap Responder publicamente
-  { at: T.painel[0] + 130, xPct: 45, yPct: 85, tap: true },
-  { at: T.outro[0] - 20, xPct: 95, yPct: 105 },
+  { at: T.feed[0] - 15, xPct: 84, yPct: 96, tap: true },
+  { at: T.feed[0] + 30, xPct: 84, yPct: 96 },
+  // Tap "Ainda está" on first card
+  { at: T.feed[0] + 80, xPct: 82, yPct: 30, tap: true },
+  // Tap "Ainda está" on second card
+  { at: T.feed[0] + 130, xPct: 82, yPct: 48, tap: true },
+  // Tap on third
+  { at: T.feed[0] + 180, xPct: 82, yPct: 65, tap: true },
+  { at: T.banco[0] - 15, xPct: 95, yPct: 105 },
 ];
 
 const Cursor: React.FC = () => {
   const frame = useCurrentFrame();
-  if (frame < T.mapa[0] - 10 || frame >= T.outro[0] - 15) return null;
+  if (frame < T.mapa[0] - 10 || frame >= T.banco[0] - 10) return null;
 
-  // find surrounding waypoints
   let a = CURSOR_PATH[0];
   let b = CURSOR_PATH[CURSOR_PATH.length - 1];
   for (let i = 0; i < CURSOR_PATH.length - 1; i++) {
@@ -549,7 +538,6 @@ const Cursor: React.FC = () => {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  // ease
   const et = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const xPct = a.xPct + (b.xPct - a.xPct) * et;
   const yPct = a.yPct + (b.yPct - a.yPct) * et;
@@ -557,7 +545,6 @@ const Cursor: React.FC = () => {
   const x = PHONE_LEFT + (xPct / 100) * PHONE_W;
   const y = PHONE_TOP + (yPct / 100) * PHONE_H;
 
-  // tap ripple when close to a "tap" waypoint
   const nearestTap = CURSOR_PATH.find(
     (w) => w.tap && Math.abs(w.at - frame) < 12,
   );
@@ -569,8 +556,7 @@ const Cursor: React.FC = () => {
         <div
           style={{
             position: "absolute",
-            left:
-              PHONE_LEFT + (nearestTap.xPct / 100) * PHONE_W - 40,
+            left: PHONE_LEFT + (nearestTap.xPct / 100) * PHONE_W - 40,
             top: PHONE_TOP + (nearestTap.yPct / 100) * PHONE_H - 40,
             width: 80,
             height: 80,
@@ -608,11 +594,11 @@ const Cursor: React.FC = () => {
 
 /* ---- MAPA ---- */
 const PINS = [
-  { x: 22, y: 40, c: SAUDE, sel: false, label: "UPA Sacramenta" },
+  { x: 22, y: 40, c: SAUDE, sel: false },
   { x: 34, y: 25, c: SAUDE, sel: false },
   { x: 48, y: 50, c: AMBIENTE, sel: false },
   { x: 60, y: 30, c: ASSIST, sel: false },
-  { x: 55, y: 55, c: SAUDE, sel: true, label: "UPA do Guamá" }, // matches cursor tap
+  { x: 55, y: 55, c: SAUDE, sel: true },
   { x: 80, y: 40, c: AMBIENTE, sel: false },
   { x: 30, y: 65, c: ASSIST, sel: false },
   { x: 72, y: 60, c: AMBIENTE, sel: false },
@@ -633,7 +619,6 @@ const MapaScreen: React.FC = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      {/* search bar */}
       <div style={{ padding: "10px 14px", display: "flex", gap: 8 }}>
         <div
           style={{
@@ -665,7 +650,6 @@ const MapaScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* map surface */}
       <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
         <svg
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
@@ -685,26 +669,13 @@ const MapaScreen: React.FC = () => {
             opacity="0.35"
           />
           {[15, 30, 50, 65].map((y) => (
-            <path
-              key={y}
-              d={`M0 ${y} L100 ${y - 1}`}
-              stroke="white"
-              strokeWidth="0.4"
-              opacity="0.7"
-            />
+            <path key={y} d={`M0 ${y} L100 ${y - 1}`} stroke="white" strokeWidth="0.4" opacity="0.7" />
           ))}
           {[20, 45, 70, 90].map((x) => (
-            <path
-              key={x}
-              d={`M${x} 0 L${x + 1} 100`}
-              stroke="white"
-              strokeWidth="0.35"
-              opacity="0.6"
-            />
+            <path key={x} d={`M${x} 0 L${x + 1} 100`} stroke="white" strokeWidth="0.35" opacity="0.6" />
           ))}
         </svg>
 
-        {/* legend */}
         <div
           style={{
             position: "absolute",
@@ -731,14 +702,11 @@ const MapaScreen: React.FC = () => {
           ))}
         </div>
 
-        {/* pins */}
         {PINS.map((p, i) => {
-          const s = spring({
-            frame: local - 5 - i * 3,
-            fps,
-            config: { damping: 12 },
-          });
-          const pulse = p.sel && frame >= T.mapa[0] + 40 ? Math.max(0, 1 - ((frame - (T.mapa[0] + 40)) / 30)) : 0;
+          const s = spring({ frame: local - 5 - i * 3, fps, config: { damping: 12 } });
+          const pulse = p.sel && frame >= T.mapa[0] + 40
+            ? Math.max(0, 1 - ((frame - (T.mapa[0] + 40)) / 30))
+            : 0;
           return (
             <div
               key={i}
@@ -767,10 +735,7 @@ const MapaScreen: React.FC = () => {
                 />
               )}
               <svg width={p.sel ? 40 : 28} height={p.sel ? 52 : 36} viewBox="0 0 26 34">
-                <path
-                  d="M13 0 C 5.8 0 0 5.8 0 13 C 0 22 13 34 13 34 C 13 34 26 22 26 13 C 26 5.8 20.2 0 13 0 Z"
-                  fill={p.c}
-                />
+                <path d="M13 0 C 5.8 0 0 5.8 0 13 C 0 22 13 34 13 34 C 13 34 26 22 26 13 C 26 5.8 20.2 0 13 0 Z" fill={p.c} />
                 <circle cx="13" cy="13" r="5" fill="white" />
               </svg>
             </div>
@@ -778,7 +743,6 @@ const MapaScreen: React.FC = () => {
         })}
       </div>
 
-      {/* selected card */}
       {cardShow > 0.01 && (
         <div
           style={{
@@ -794,18 +758,7 @@ const MapaScreen: React.FC = () => {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
               <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                <div
-                  style={{
-                    background: SAUDE,
-                    color: "white",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: "3px 8px",
-                    borderRadius: 999,
-                    textTransform: "uppercase",
-                    letterSpacing: 0.5,
-                  }}
-                >
+                <div style={{ background: SAUDE, color: "white", fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 999, textTransform: "uppercase", letterSpacing: 0.5 }}>
                   Saúde
                 </div>
                 <div style={{ fontSize: 11, color: "#94a3b8" }}>há 34 min</div>
@@ -818,38 +771,15 @@ const MapaScreen: React.FC = () => {
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 22, fontWeight: 800, color: INK }}>94%</div>
               <div style={{ fontSize: 9, fontWeight: 700, color: "#94a3b8", lineHeight: 1.1 }}>
-                dizem que
-                <br />
-                ainda está
+                dizem que<br />ainda está
               </div>
             </div>
           </div>
           <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <div
-              style={{
-                background: RIVER,
-                color: "white",
-                textAlign: "center",
-                padding: "10px 0",
-                borderRadius: 12,
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
+            <div style={{ background: RIVER, color: "white", textAlign: "center", padding: "10px 0", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>
               ✓ Ainda está
             </div>
-            <div
-              style={{
-                background: "white",
-                border: "1px solid #e5e7eb",
-                color: INK,
-                textAlign: "center",
-                padding: "10px 0",
-                borderRadius: 12,
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
+            <div style={{ background: "white", border: "1px solid #e5e7eb", color: INK, textAlign: "center", padding: "10px 0", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>
               ✗ Já resolveu
             </div>
           </div>
@@ -923,17 +853,7 @@ const CriarScreen: React.FC = () => {
       </div>
 
       <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", letterSpacing: 1, textTransform: "uppercase" }}>Local</div>
-      <div
-        style={{
-          padding: 12,
-          borderRadius: 14,
-          background: "white",
-          border: "1px solid #e5e7eb",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
+      <div style={{ padding: 12, borderRadius: 14, background: "white", border: "1px solid #e5e7eb", display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ fontSize: 20 }}>📍</div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700, color: INK }}>UPA da Sacramenta</div>
@@ -968,17 +888,18 @@ const CriarScreen: React.FC = () => {
 
 /* ---- FEED ---- */
 const FEED_ITEMS = [
-  { cat: SAUDE, emoji: "🏥", title: "Fila de 6h para consulta", place: "UPA do Guamá · há 34 min", desc: "Só 1 clínico geral atendendo. Idosos esperando sentados no chão.", conf: 132, still: 94, tag: "Respondendo" as const },
-  { cat: SAUDE, emoji: "🏥", title: "Falta de dipirona injetável", place: "UPA Sacramenta · há 12 min", desc: "Farmácia da UPA sem dipirona injetável há 3 dias.", conf: 47, still: 89, tag: null as string | null },
-  { cat: ASSIST, emoji: "🤝", title: "CRAS fechado sem aviso", place: "CRAS Terra Firme · há 1 h", desc: "Portão fechado, sem cartaz explicando.", conf: 23, still: 71, tag: null },
-  { cat: AMBIENTE, emoji: "🌳", title: "Igarapé com óleo", place: "Tucunduba · há 2 h", desc: "Mancha de óleo descendo. Peixes mortos.", conf: 88, still: 82, tag: null },
+  { cat: SAUDE, emoji: "🏥", title: "Fila de 6h para consulta", place: "UPA do Guamá · há 34 min", desc: "Só 1 clínico geral atendendo.", conf: 132, still: 94 },
+  { cat: SAUDE, emoji: "🏥", title: "Falta de dipirona injetável", place: "UPA Sacramenta · há 12 min", desc: "Farmácia sem dipirona há 3 dias.", conf: 47, still: 89 },
+  { cat: ASSIST, emoji: "🤝", title: "CRAS fechado sem aviso", place: "Terra Firme · há 1 h", desc: "Portão fechado, sem cartaz.", conf: 23, still: 71 },
+  { cat: AMBIENTE, emoji: "🌳", title: "Igarapé com óleo", place: "Tucunduba · há 2 h", desc: "Mancha de óleo. Peixes mortos.", conf: 88, still: 82 },
 ];
 
 const FeedScreen: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const local = frame - T.feed[0];
-  const tapAt = 85; // "Ainda está" tap moment
+  // Sequential taps on items 0, 1, 2 at frames 80, 130, 180
+  const tapFrames = [80, 130, 180];
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <div style={{ padding: "10px 18px 4px" }}>
@@ -988,8 +909,11 @@ const FeedScreen: React.FC = () => {
       <div style={{ padding: "8px 12px", display: "flex", flexDirection: "column", gap: 10, overflow: "hidden" }}>
         {FEED_ITEMS.map((it, i) => {
           const s = spring({ frame: local - 8 - i * 8, fps, config: { damping: 16 } });
-          const tapped = i === 0 && local > tapAt;
-          const confDelta = tapped ? interpolate(local, [tapAt, tapAt + 15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
+          const tapAt = tapFrames[i];
+          const tapped = tapAt !== undefined && local > tapAt;
+          const confDelta = tapped
+            ? interpolate(local, [tapAt, tapAt + 15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+            : 0;
           return (
             <div
               key={i}
@@ -1011,11 +935,6 @@ const FeedScreen: React.FC = () => {
                   <div style={{ fontSize: 13, fontWeight: 800, color: INK, lineHeight: 1.15 }}>{it.title}</div>
                   <div style={{ fontSize: 10, color: "#94a3b8" }}>{it.place}</div>
                 </div>
-                {it.tag && (
-                  <div style={{ background: AMBER, color: "white", padding: "3px 8px", borderRadius: 999, fontSize: 9, fontWeight: 800 }}>
-                    {it.tag}
-                  </div>
-                )}
               </div>
               <div style={{ marginTop: 6, fontSize: 11, color: INK, lineHeight: 1.35 }}>{it.desc}</div>
               <div style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1044,97 +963,194 @@ const FeedScreen: React.FC = () => {
   );
 };
 
-/* ---- PAINEL ---- */
-const PainelScreen: React.FC = () => {
+/* ============================================================
+   BANCO DE DADOS SCENE
+   ============================================================ */
+const BancoScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const local = frame - T.painel[0];
-  const bars = [
-    { b: "Guamá", v: 100, n: 47 },
-    { b: "Sacramenta", v: 70, n: 33 },
-    { b: "Terra Firme", v: 62, n: 29 },
-    { b: "Pedreira", v: 45, n: 21 },
-  ];
-  const stats = [
-    { l: "Alertas hoje", v: 128, c: RIVER },
-    { l: "Abertos", v: 87, c: SAUDE },
-    { l: "Respondendo", v: 24, c: AMBER },
-  ];
+  const local = frame - T.banco[0];
+
+  const kicker = spring({ frame: local, fps, config: { damping: 18 } });
+  const title = spring({ frame: local - 8, fps, config: { damping: 16 } });
+  const body = spring({ frame: local - 18, fps, config: { damping: 18 } });
+
+  // Counters
+  const c1 = interpolate(local, [30, 90], [0, 12483], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const c2 = interpolate(local, [40, 100], [0, 47210], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const c3 = interpolate(local, [50, 110], [0, 89], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const c4 = interpolate(local, [60, 120], [0, 342], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  const grid = spring({ frame: local - 40, fps, config: { damping: 20 } });
+
+  // exit fade
+  const exit = interpolate(local, [T.banco[1] - T.banco[0] - 20, T.banco[1] - T.banco[0]], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
   return (
-    <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 10, height: "100%", background: "#f6f7f9" }}>
-      <div style={{ background: INK, color: SAND, padding: "10px 14px", borderRadius: 14, fontSize: 12, fontWeight: 700, letterSpacing: 1 }}>
-        Painel · Secretaria Municipal
-      </div>
+    <AbsoluteFill style={{ padding: "80px 100px", opacity: exit, background: SAND }}>
+      <PersistentBg />
+      <BrandCorner />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-        {stats.map((s, i) => {
-          const t = spring({ frame: local - 5 - i * 5, fps, config: { damping: 16 } });
-          return (
-            <div key={s.l} style={{ background: "white", padding: 10, borderRadius: 14 }}>
-              <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700 }}>{s.l}</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: s.c, lineHeight: 1 }}>{Math.round(s.v * t)}</div>
+      <div style={{ position: "relative", marginTop: 120 }}>
+        <div
+          style={{
+            opacity: kicker,
+            transform: `translateY(${(1 - kicker) * 20}px)`,
+            fontFamily: displayFF,
+            fontWeight: 700,
+            fontSize: 22,
+            color: AMBER,
+            letterSpacing: 5,
+            textTransform: "uppercase",
+          }}
+        >
+          Passo 04 · Inteligência
+        </div>
+        <div
+          style={{
+            marginTop: 16,
+            opacity: title,
+            transform: `translateY(${(1 - title) * 30}px)`,
+            fontFamily: displayFF,
+            fontWeight: 800,
+            fontSize: 92,
+            color: INK,
+            letterSpacing: -2,
+            lineHeight: 1.02,
+            maxWidth: 1400,
+          }}
+        >
+          Cada reclamação validada vira <span style={{ color: RIVER }}>dado.</span>
+          <br />
+          Milhares delas viram <span style={{ color: AMBER }}>banco de dados.</span>
+        </div>
+        <div
+          style={{
+            marginTop: 24,
+            opacity: body,
+            fontFamily: bodyFF,
+            fontWeight: 500,
+            fontSize: 26,
+            color: "#465864",
+            maxWidth: 1200,
+            lineHeight: 1.4,
+          }}
+        >
+          Georreferenciado, categorizado e confirmado pela comunidade — pronto para pesquisa,
+          jornalismo de dados, políticas públicas e parcerias.
+        </div>
+
+        <div
+          style={{
+            marginTop: 60,
+            display: "grid",
+            gridTemplateColumns: "repeat(4, 1fr)",
+            gap: 24,
+            opacity: grid,
+            transform: `translateY(${(1 - grid) * 30}px)`,
+          }}
+        >
+          <MetricCard label="Reclamações registradas" value={Math.round(c1).toLocaleString("pt-BR")} tint={RIVER} />
+          <MetricCard label="Confirmações da comunidade" value={Math.round(c2).toLocaleString("pt-BR")} tint={AMBER} />
+          <MetricCard label="Bairros mapeados" value={Math.round(c3).toString()} tint={AMBIENTE} suffix=" / 96" />
+          <MetricCard label="Serviços monitorados" value={Math.round(c4).toString()} tint={SAUDE} />
+        </div>
+
+        {/* growing chart */}
+        <div
+          style={{
+            marginTop: 40,
+            opacity: grid,
+            background: INK,
+            borderRadius: 24,
+            padding: 28,
+            display: "flex",
+            gap: 30,
+            alignItems: "center",
+            boxShadow: "0 30px 60px rgba(13,27,38,0.25)",
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <div style={{ fontFamily: bodyFF, fontSize: 14, color: "rgba(251,247,238,0.6)", letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>
+              Volume de dados
             </div>
-          );
-        })}
-      </div>
-
-      <div style={{ background: "white", padding: 12, borderRadius: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: INK }}>Bairros críticos</div>
-          <div style={{ fontSize: 10, color: "#94a3b8" }}>7 dias</div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {bars.map((b, i) => {
-            const w = spring({ frame: local - 25 - i * 8, fps, config: { damping: 18 } });
-            return (
-              <div key={b.b}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, color: INK }}>
-                  <span>{b.b}</span>
-                  <span>{Math.round(b.n * w)}</span>
-                </div>
-                <div style={{ marginTop: 4, height: 8, background: "#eef1f4", borderRadius: 999, overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${b.v * w}%`, background: `linear-gradient(90deg, ${RIVER}, ${AMBER})`, borderRadius: 999 }} />
-                </div>
-              </div>
-            );
-          })}
+            <div style={{ marginTop: 6, fontFamily: displayFF, fontWeight: 800, fontSize: 34, color: SAND, letterSpacing: -1 }}>
+              Crescimento por semana
+            </div>
+            <div style={{ marginTop: 12, fontFamily: bodyFF, fontSize: 18, color: "rgba(251,247,238,0.75)", lineHeight: 1.4, maxWidth: 480 }}>
+              Cada barra é um raio-x semanal de onde o serviço público está falhando em Belém.
+            </div>
+          </div>
+          <ChartBars />
         </div>
       </div>
-
-      <Sequence from={T.painel[0] + 100 - T.painel[0]}>
-        <AlertPill />
-      </Sequence>
-    </div>
+    </AbsoluteFill>
   );
 };
 
-const AlertPill: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const s = spring({ frame, fps, config: { damping: 14 } });
-  return (
+const MetricCard: React.FC<{ label: string; value: string; tint: string; suffix?: string }> = ({ label, value, tint, suffix }) => (
+  <div
+    style={{
+      background: "white",
+      borderRadius: 24,
+      padding: 26,
+      boxShadow: "0 20px 40px rgba(13,27,38,0.10)",
+      borderTop: `4px solid ${tint}`,
+    }}
+  >
     <div
       style={{
-        padding: 12,
-        borderRadius: 16,
-        background: SAUDE,
-        color: "white",
-        display: "flex",
-        gap: 10,
-        alignItems: "center",
-        transform: `translateY(${(1 - s) * 20}px) scale(${0.9 + s * 0.1})`,
-        opacity: s,
-        boxShadow: `0 12px 24px ${SAUDE}55`,
+        fontFamily: bodyFF,
+        fontSize: 14,
+        fontWeight: 700,
+        color: "#64748b",
+        textTransform: "uppercase",
+        letterSpacing: 1,
       }}
     >
-      <div style={{ fontSize: 24 }}>🚨</div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 12, fontWeight: 800 }}>Alerta recorrente</div>
-        <div style={{ fontSize: 10, opacity: 0.9 }}>UPA Sacramenta · 47 confirmações</div>
-      </div>
-      <div style={{ background: "white", color: SAUDE, padding: "6px 10px", borderRadius: 999, fontSize: 10, fontWeight: 800 }}>
-        Responder
-      </div>
+      {label}
+    </div>
+    <div
+      style={{
+        marginTop: 12,
+        fontFamily: displayFF,
+        fontWeight: 800,
+        fontSize: 56,
+        color: tint,
+        letterSpacing: -2,
+        lineHeight: 1,
+      }}
+    >
+      {value}
+      {suffix && <span style={{ fontSize: 24, color: "#94a3b8", fontWeight: 700 }}>{suffix}</span>}
+    </div>
+  </div>
+);
+
+const ChartBars: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const local = frame - T.banco[0];
+  const bars = [30, 42, 38, 55, 62, 58, 78, 88, 94, 82, 100];
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-end", height: 200 }}>
+      {bars.map((h, i) => {
+        const s = spring({ frame: local - 55 - i * 3, fps, config: { damping: 20 } });
+        return (
+          <div
+            key={i}
+            style={{
+              width: 24,
+              height: `${h * s}%`,
+              background: `linear-gradient(180deg, ${AMBER}, ${RIVER})`,
+              borderRadius: 6,
+            }}
+          />
+        );
+      })}
     </div>
   );
 };
