@@ -84,14 +84,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Mapa colaborativo de falhas em saúde, assistência social e meio ambiente em Belém. Cidadãos criam PINs, a comunidade confirma, gestores respondem.",
       },
       { name: "author", content: "Espia Só" },
-      { property: "og:title", content: "Espia Só — Reclamações públicas em tempo real" },
+      { property: "og:title", content: "Espia Só — Reclamações públicas em tempo real | Belém/PA" },
       {
         property: "og:description",
         content:
-          "O Waze das reclamações públicas em Belém. Saúde, assistência social e meio ambiente no mapa, com confirmação da comunidade.",
+          "Mapa colaborativo de falhas em saúde, assistência social e meio ambiente em Belém. Cidadãos criam PINs, a comunidade confirma, gestores respondem.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Espia Só — Reclamações públicas em tempo real | Belém/PA" },
+      { name: "twitter:description", content: "Mapa colaborativo de falhas em saúde, assistência social e meio ambiente em Belém. Cidadãos criam PINs, a comunidade confirma, gestores respondem." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/ra75Lo2Li1WWHbmDHQWDmjRR2sc2/social-images/social-1783633962167-Gemini_Generated_Image_d1t41ld1t41ld1t4_(1).webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/ra75Lo2Li1WWHbmDHQWDmjRR2sc2/social-images/social-1783633962167-Gemini_Generated_Image_d1t41ld1t41ld1t4_(1).webp" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
