@@ -54,11 +54,11 @@ function Hero() {
               className="h-2 w-2 rounded-full"
               style={{ background: "var(--saude)" }}
             />
-            Belém do Pará · piloto pré-COP30
+            Belém do Pará · piloto acadêmico
           </span>
 
           <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-foreground md:text-6xl">
-            O <span style={{ color: "var(--primary)" }}>Waze</span> das reclamações{" "}
+            O mapa colaborativo das reclamações{" "}
             <span
               className="rounded-md px-2"
               style={{ background: "var(--accent)", color: "var(--ink)" }}
@@ -177,7 +177,7 @@ function DemoSection() {
       n: "02",
       cor: "var(--accent)",
       titulo: "Comunidade confirma",
-      texto: "Vizinhos respondem “ainda está?”. Como no Waze com trânsito.",
+      texto: "Vizinhos respondem “ainda está?”. A confirmação mantém o mapa sempre atualizado.",
     },
     {
       n: "03",
@@ -285,7 +285,7 @@ function Modelo() {
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
-            { t: "Diferencial 1", h: "Confirmação comunitária tipo Waze", d: "Dado sempre atual, sem depender de auditoria." },
+            { t: "Diferencial 1", h: "Confirmação comunitária colaborativa", d: "Dado sempre atual, sem depender de auditoria." },
             { t: "Diferencial 2", h: "Foco vertical em saúde, assistência e ambiente", d: "Não é zeladoria genérica (buraco, iluminação)." },
             { t: "Diferencial 3", h: "Índice público de qualidade por região", d: "Comparável entre bairros e ao longo do tempo." },
           ].map((d) => (

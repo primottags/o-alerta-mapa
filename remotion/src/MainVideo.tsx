@@ -282,7 +282,7 @@ const SideCopy: React.FC = () => {
       kicker: "Passo 03 · Validar",
       title: "A comunidade",
       titleAccent: "confirma junto.",
-      body: "Como o Waze com trânsito — cada vizinho confirma se o problema ainda está acontecendo.",
+      body: "Cada vizinho confirma se o problema ainda está acontecendo, mantendo o mapa atualizado.",
     },
   ];
 
