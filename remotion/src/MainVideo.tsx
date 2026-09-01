@@ -253,6 +253,23 @@ const OutroOverlay: React.FC = () => {
       >
         Belém · Pará
       </div>
+      <div
+        style={{
+          marginTop: 28,
+          fontFamily: bodyFF,
+          fontWeight: 500,
+          fontSize: 16,
+          color: "#64748b",
+          letterSpacing: 0.5,
+          textAlign: "center",
+          padding: "10px 22px",
+          borderRadius: 999,
+          background: "rgba(255,255,255,0.7)",
+          border: "1px solid rgba(13,27,38,0.08)",
+        }}
+      >
+        Dados demonstrativos · não reais
+      </div>
     </AbsoluteFill>
   );
 };
