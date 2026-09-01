@@ -312,7 +312,7 @@ function Fechamento() {
       <div className="mx-auto max-w-4xl px-5 py-24 text-center">
         <h2 className="font-display text-3xl font-bold tracking-tight md:text-5xl">
           Transformando reclamação em{" "}
-          <span style={{ color: "var(--primary)" }}>dado público</span>{" "}
+          <span style={{ color: "var(--primary)" }}>informação</span>{" "}
           sobre a Amazônia.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
