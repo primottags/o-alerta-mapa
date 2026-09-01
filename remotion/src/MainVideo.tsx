@@ -201,7 +201,7 @@ const SplashOverlay: React.FC = () => {
           letterSpacing: -1,
         }}
       >
-        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>solução</span>.
+        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>informação</span>.
       </div>
     </AbsoluteFill>
   );
@@ -238,7 +238,7 @@ const OutroOverlay: React.FC = () => {
           lineHeight: 1.15,
         }}
       >
-        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>solução</span>.
+        Transformando <span style={{ color: AMBER }}>reclamação</span> em <span style={{ color: RIVER }}>informação</span>.
       </div>
       <div
         style={{
