@@ -5,6 +5,7 @@ import {
   type Categoria, type NivelAgua,
 } from "@/lib/mock-data";
 import { adicionar, useOcorrencias, votar } from "@/lib/ocorrencias-store";
+import { PRIORIDADE_LABEL, triar } from "@/lib/triagem";
 
 type Tab = "mapa" | "criar" | "feed";
 
@@ -64,20 +65,24 @@ function CriarScreen({ onPublicar }: { onPublicar: () => void }) {
   const [cat, setCat] = useState<Categoria>("alagamento");
   const [nivel, setNivel] = useState<NivelAgua>("joelho");
   const [bloq, setBloq] = useState(true);
+  const [desc, setDesc] = useState("");
+  const { lista } = useOcorrencias();
+  const textoTriagem = `${desc} ${cat === "alagamento" ? `agua no ${nivel === "canela" ? "canela" : nivel === "joelho" ? "joelho" : "cintura"}${bloq ? " nao da pra passar" : ""}` : ""}`;
+  const tri = triar(textoTriagem, BELEM_CENTER, lista, cat);
 
   function publicar() {
     const agora = new Date();
     adicionar({
       id: `novo-${agora.getTime()}`,
       categoria: cat,
-      titulo: cat === "alagamento" ? "Rua alagada (nova denúncia)" : "Lixo no canal (nova denúncia)",
-      descricao: "Denúncia enviada agora pela demo.",
+      titulo: tri.titulo_sugerido,
+      descricao: desc.trim() || "Denúncia enviada agora pela demo.",
       bairro: "Batista Campos",
       endereco: "Sua localização atual (GPS)",
       lat: BELEM_CENTER[0], lng: BELEM_CENTER[1],
       confirmacoes: 1, ainda: 100, tempo: "agora", autor: "Você",
       status: "recebida",
-      orgao_responsavel: cat === "alagamento" ? "Defesa Civil Municipal" : "Limpeza urbana / coleta (Prefeitura de Belém)",
+      orgao_responsavel: tri.orgao,
       origem: "app",
       criada_em: agora.toISOString(),
       historico: [{ status: "recebida", data: agora.toISOString() }],
@@ -119,6 +124,10 @@ function CriarScreen({ onPublicar }: { onPublicar: () => void }) {
           </label>
         </>
       )}
+      <Label>O que está acontecendo?</Label>
+      <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2}
+        placeholder={cat === "alagamento" ? "Ex.: idosa ilhada, água entrando nas casas" : "Ex.: entulho jogado dentro do canal"}
+        className="mt-1 w-full resize-none rounded-xl border border-border bg-card px-2 py-1.5 text-[11px] text-foreground outline-none" />
       <Label>Foto</Label>
       <div className="mt-1 flex h-16 items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted text-[10px] text-muted-foreground">
         📷 Tirar foto do local
@@ -127,7 +136,17 @@ function CriarScreen({ onPublicar }: { onPublicar: () => void }) {
       <div className="mt-1 rounded-xl border border-border bg-card px-3 py-2 text-[11px] text-foreground">
         📍 Detectada pelo GPS · Belém/PA
       </div>
-      <button onClick={publicar} className="mt-4 rounded-xl py-2.5 text-[12px] font-bold text-primary-foreground" style={{ background: "var(--primary)" }}>
+      <div className="mt-3 rounded-xl border border-border bg-muted px-2.5 py-2 text-[10px] text-foreground">
+        <div className="flex items-center justify-between">
+          <span className="font-bold">🤖 Vai para:</span>
+          <span className="rounded-full px-1.5 py-0.5 text-[8px] font-bold text-white" style={{ background: PRIORIDADE_LABEL[tri.prioridade].cor }}>
+            {PRIORIDADE_LABEL[tri.prioridade].label}
+          </span>
+        </div>
+        <div className="mt-0.5 font-semibold">{tri.orgao}</div>
+        {tri.area_risco && <div className="text-muted-foreground">📍 Área de risco: {tri.area_risco}</div>}
+      </div>
+      <button onClick={publicar} className="mt-3 rounded-xl py-2.5 text-[12px] font-bold text-primary-foreground" style={{ background: "var(--primary)" }}>
         Publicar no mapa
       </button>
       <p className="mt-2 text-center text-[9px] text-muted-foreground">Também dá para denunciar por WhatsApp ou áudio.</p>
