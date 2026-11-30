@@ -38,6 +38,8 @@
   --color-saude: var(--saude);
   --color-assistencia: var(--assistencia);
   --color-ambiente: var(--ambiente);
+  --color-alagamento: var(--alagamento);
+  --color-lixo: var(--lixo);
   --color-river: var(--river);
   --color-ink: var(--ink);
   --color-sand: var(--sand);
@@ -77,6 +79,9 @@
   --saude: oklch(0.62 0.22 27);                /* vermelho saúde */
   --assistencia: oklch(0.65 0.18 285);         /* violeta assistência */
   --ambiente: oklch(0.6 0.16 155);             /* verde floresta */
+  --alagamento: oklch(0.55 0.15 245);
+  --lixo: oklch(0.7 0.17 55);
+  --risco: oklch(0.6 0.22 27);
 
   --river: oklch(0.42 0.09 195);
   --ink: oklch(0.22 0.03 220);

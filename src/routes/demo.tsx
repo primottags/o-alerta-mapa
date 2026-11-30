@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 import { PhoneMockup } from "@/components/PhoneMockup";
+import { MapaReal } from "@/components/MapaReal";
+import { useState } from "react";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -22,8 +24,17 @@ export const Route = createFileRoute("/demo")({
 });
 
 function Demo() {
+  const [cheia, setCheia] = useState(false);
   return (
     <div className="mesh-bg min-h-screen">
+      {cheia && (
+        <div className="fixed inset-0 z-[2000] bg-background">
+          <MapaReal />
+          <button onClick={() => setCheia(false)} className="absolute bottom-6 left-1/2 z-[2100] -translate-x-1/2 rounded-full bg-ink px-5 py-2 text-sm font-bold text-background shadow-lg">
+            ✕ Sair da tela cheia
+          </button>
+        </div>
+      )}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <Logo />
         <Link
@@ -50,12 +61,17 @@ function Demo() {
             <Item n="🗺️" t="Mapa" d="PINs coloridos por categoria. Toque em um pin para ver a % da comunidade que diz que o problema ainda persiste." />
             <Item n="＋" t="Criar" d="Foto + localização automática + categoria. 30 segundos." />
             <Item n="💬" t="Feed" d="Reclamações próximas com botão de confirmação em tempo real." />
-            <Item n="📊" t="Painel" d="Visão do gestor: bairros críticos, alertas, botão de resposta pública." />
+            
           </ul>
         </div>
 
         <div className="order-1 flex justify-center lg:order-2">
-          <PhoneMockup initialTab="mapa" />
+          <div className="flex flex-col items-center gap-4">
+            <PhoneMockup initialTab="mapa" />
+            <button onClick={() => setCheia(true)} className="rounded-full px-5 py-2 text-sm font-bold text-primary-foreground shadow" style={{ background: "var(--primary)" }}>
+              ⛶ Ver em tela cheia
+            </button>
+          </div>
         </div>
 
         <aside className="order-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
