@@ -3,6 +3,21 @@ import { Logo } from "@/components/Logo";
 import { PhoneMockup } from "@/components/PhoneMockup";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Espia Só · Alagamento e lixo em Belém, no mapa e no órgão certo" },
+      {
+        name: "description",
+        content:
+          "Mapa colaborativo de alagamentos e lixo em canais de Belém. Denúncia por app, WhatsApp ou áudio, triagem automática, cruzamento com áreas de risco e painel público de resposta.",
+      },
+      { property: "og:title", content: "Espia Só · Se todo mundo vê, alguém tem que resolver." },
+      {
+        property: "og:description",
+        content: "Alagamento e lixo em Belém, no mapa e no órgão certo. Hackathon DiBB 2026.",
+      },
+    ],
+  }),
   component: Home,
 });
 
@@ -29,6 +44,7 @@ function Header() {
           <a href="#problema" className="hover:text-foreground">Problema</a>
           <a href="#demo" className="hover:text-foreground">Como funciona</a>
           <a href="#modelo" className="hover:text-foreground">Modelo</a>
+          <Link to="/painel" className="hover:text-foreground">Painel público</Link>
         </nav>
         <Link
           to="/demo"
@@ -52,26 +68,26 @@ function Hero() {
           >
             <span
               className="h-2 w-2 rounded-full"
-              style={{ background: "var(--saude)" }}
+              style={{ background: "var(--alagamento)" }}
             />
-            Belém do Pará · piloto acadêmico
+            Belém do Pará · Hackathon DiBB 2026
           </span>
 
           <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-tight text-foreground md:text-6xl">
-            O mapa colaborativo das reclamações{" "}
+            Alagou? Tem lixo no canal?{" "}
             <span
               className="rounded-md px-2"
               style={{ background: "var(--accent)", color: "var(--ink)" }}
             >
-              públicas
+              Espia só.
             </span>
           </h1>
 
           <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">
-            Um mapa colaborativo em tempo real para falhas em <b className="text-foreground">saúde</b>,{" "}
-            <b className="text-foreground">assistência social</b> e{" "}
-            <b className="text-foreground">meio ambiente</b>. Cidadãos criam PINs, a comunidade
-            confirma, gestores respondem em público.
+            Mapa colaborativo de <b className="text-foreground">alagamentos</b> e{" "}
+            <b className="text-foreground">lixo em canais e igarapés</b> de Belém. O cidadão denuncia
+            pelo app, WhatsApp ou áudio; a vizinhança confirma; a triagem cruza com as áreas de
+            risco e encaminha ao órgão certo, que responde em público.
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">
@@ -92,9 +108,9 @@ function Hero() {
 
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-6">
             {[
-              { v: "1,4M", l: "hab. em Belém" },
-              { v: "9,3M", l: "área de influência" },
-              { v: "3", l: "ouvidorias fragmentadas" },
+              { v: "3", l: "canais: app, WhatsApp e áudio" },
+              { v: "4", l: "órgãos no mesmo mapa" },
+              { v: "1", l: "painel público de resposta" },
             ].map((s) => (
               <div key={s.l}>
                 <dt className="font-display text-2xl font-bold text-foreground">{s.v}</dt>
@@ -124,21 +140,21 @@ function Problema() {
   const items = [
     {
       icon: "🧩",
-      titulo: "Reclamações fragmentadas",
+      titulo: "Ninguém sabe para quem ligar",
       texto:
-        "Ouvidorias separadas: OGM, SESMA, SEMAS, disque denúncia. O cidadão se perde antes de reclamar.",
+        "Alagamento é Defesa Civil ou Saneamento? Entulho no canal é coleta ou SEMMA? O cidadão desiste antes de reclamar.",
     },
     {
       icon: "🕶️",
       titulo: "Protocolo opaco",
       texto:
-        "Cada denúncia gera um número individual, sem visibilidade coletiva nem pressão social.",
+        "Cada denúncia vira um número de protocolo isolado, sem visibilidade para a vizinhança nem pressão por resposta.",
     },
     {
       icon: "📍",
-      titulo: "Gestor não vê padrão",
+      titulo: "Ninguém cruza com o risco",
       texto:
-        "Sem cruzamento geográfico, não se enxerga que a mesma UPA falta remédio há 3 semanas.",
+        "As denúncias não são cruzadas com as áreas de risco e os canais. Não dá para ver que o mesmo trecho alaga toda maré alta.",
     },
   ];
   return (
@@ -146,7 +162,7 @@ function Problema() {
       <div className="mx-auto max-w-6xl px-5 py-20">
         <h2 className="max-w-2xl font-display text-3xl font-bold tracking-tight md:text-4xl">
           Hoje, reclamar sobre serviço público em Belém é{" "}
-          <span style={{ color: "var(--saude)" }}>reclamar no vazio</span>.
+          <span style={{ color: "var(--risco)" }}>reclamar no vazio</span>.
         </h2>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {items.map((i) => (
@@ -169,27 +185,27 @@ function DemoSection() {
   const steps = [
     {
       n: "01",
-      cor: "var(--saude)",
-      titulo: "Cidadão cria o PIN",
-      texto: "Foto, localização automática e categoria em 30 segundos.",
+      cor: "var(--alagamento)",
+      titulo: "Cidadão denuncia do jeito que já usa",
+      texto: "App, mensagem ou áudio no WhatsApp. Foto, localização e nível da água em 30 segundos.",
     },
     {
       n: "02",
       cor: "var(--accent)",
-      titulo: "Comunidade confirma",
-      texto: "Vizinhos respondem “ainda está?”. A confirmação mantém o mapa sempre atualizado.",
+      titulo: "Triagem automática",
+      texto: "Classifica, junta denúncias repetidas, cruza com as áreas de risco e encaminha ao órgão certo com prioridade.",
     },
     {
       n: "03",
-      cor: "var(--assistencia)",
-      titulo: "Índice público por região",
-      texto: "Bairro-a-bairro vira dado agregado, transparente, comparável.",
+      cor: "var(--lixo)",
+      titulo: "Vizinhança confirma",
+      texto: "“Ainda está alagado?” A confirmação mantém o mapa atualizado e mostra a gravidade real.",
     },
     {
       n: "04",
-      cor: "var(--ambiente)",
-      titulo: "Gestor responde em público",
-      texto: "OSS, concessionária ou secretaria fecha o ciclo com resposta visível.",
+      cor: "var(--primary)",
+      titulo: "Órgão responde em público",
+      texto: "Status e tempo de resposta de cada órgão ficam no painel público, bairro por bairro.",
     },
   ];
   return (
@@ -256,21 +272,22 @@ function Modelo() {
             </span>
             <h2 className="mt-2 font-display text-3xl font-bold leading-tight md:text-4xl text-background">
               Grátis para o cidadão.{" "}
-              <span style={{ color: "var(--accent)" }}>Premium</span> para quem opera o serviço.
+              <span style={{ color: "var(--accent)" }}>Assinatura</span> para quem precisa responder.
             </h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-background/70">
-              Híbrido B2G + B2B, no espírito do Reclame Aqui. O feed é público — a reclamação já
-              está no ar antes da resposta. A camada paga entrega alerta em tempo real, painel de
-              gestão por bairro e canal direto de resposta.
+              SaaS B2G + B2B, no espírito do Reclame Aqui. O mapa e o painel são públicos: a
+              denúncia já está no ar antes da resposta. A assinatura entrega alertas em tempo real
+              por área de risco, fila priorizada, painel de gestão por bairro, canal oficial de
+              resposta e exportação de dados geográficos para planejamento de drenagem.
             </p>
           </div>
 
           <div className="grid gap-3">
             {[
-              { t: "Organizações Sociais de Saúde (OSS)", d: "Instituto Diretrizes, ASELC, Cuidar Amazônia — operam UPAs por contrato." },
-              { t: "Concessionárias", d: "Água, resíduos, saneamento." },
-              { t: "ONGs conveniadas", d: "CRAS/CREAS geridos por convênio." },
-              { t: "Empresas com ESG regional", d: "Investimento social na Amazônia." },
+              { t: "Prefeituras e secretarias", d: "Saneamento, Defesa Civil, limpeza urbana e meio ambiente: fila única e priorizada." },
+              { t: "Concessionárias de resíduos e saneamento", d: "Prova de serviço por bairro e alerta antes da reclamação virar notícia." },
+              { t: "Seguradoras e empresas com ESG regional", d: "Dados de alagamento por rua para risco e investimento social." },
+              { t: "Pesquisa e Defesa Civil", d: "Série histórica colaborativa de pontos de alagamento para modelos de risco." },
             ].map((c) => (
               <div
                 key={c.t}
@@ -285,9 +302,9 @@ function Modelo() {
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
-            { t: "Diferencial 1", h: "Confirmação comunitária colaborativa", d: "Dado sempre atual, sem depender de auditoria." },
-            { t: "Diferencial 2", h: "Foco vertical em saúde, assistência e ambiente", d: "Não é zeladoria genérica (buraco, iluminação)." },
-            { t: "Diferencial 3", h: "Índice público de qualidade por região", d: "Comparável entre bairros e ao longo do tempo." },
+            { t: "Diferencial 1", h: "Geo de verdade", d: "Denúncias cruzadas com áreas de risco, canais e bacias. Feito por quem trabalha com cartografia." },
+            { t: "Diferencial 2", h: "Inclusão pelo WhatsApp", d: "Áudio e texto no aplicativo que a periferia e as ilhas já usam, sem instalar nada." },
+            { t: "Diferencial 3", h: "Triagem e transparência", d: "Encaminha ao órgão certo com prioridade e mostra em público quem respondeu." },
           ].map((d) => (
             <div key={d.t} className="rounded-2xl border border-background/10 bg-background/5 p-5">
               <div
@@ -311,13 +328,12 @@ function Fechamento() {
     <section className="mesh-bg">
       <div className="mx-auto max-w-4xl px-5 py-24 text-center">
         <h2 className="font-display text-3xl font-bold tracking-tight md:text-5xl">
-          Transformando reclamação em{" "}
-          <span style={{ color: "var(--primary)" }}>informação</span>{" "}
-          sobre a Amazônia.
+          Se todo mundo vê,{" "}
+          <span style={{ color: "var(--primary)" }}>alguém tem que resolver</span>.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">
-          O Espia Só une cidadania e ciência para entender, em tempo real, onde
-          faltam serviços essenciais à população da região tropical.
+          Começamos por alagamento e lixo, os problemas que mais marcam o inverno amazônico em
+          Belém. Próximas verticais: saneamento e água, saúde e assistência social.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -326,6 +342,12 @@ function Fechamento() {
             style={{ background: "var(--primary)" }}
           >
             Ver a demo completa
+          </Link>
+          <Link
+            to="/painel"
+            className="rounded-full border border-border bg-card px-6 py-3 text-sm font-bold text-foreground shadow"
+          >
+            Abrir painel público
           </Link>
         </div>
       </div>
@@ -339,7 +361,7 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-xs text-muted-foreground">
         <Logo />
         <span>
-          Protótipo acadêmico · Inovação e Empreendedorismo · Mestrado Profissional em Uso Sustentável dos Recursos Naturais em Regiões Tropicais
+          Protótipo · Hackathon DiBB 2026 · Belém do Pará · dados simulados na demo
         </span>
       </div>
     </footer>
