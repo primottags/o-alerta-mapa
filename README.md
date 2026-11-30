@@ -98,3 +98,19 @@ As denúncias ficam no projeto Supabase `espia-so` (tabela `public.ocorrencias`)
 - Se o banco estiver fora do ar, o app usa os dados locais de `src/lib/mock-data.ts`.
 - Para limpar as denúncias de teste antes do pitch, rode no SQL Editor do Supabase:
   `delete from public.ocorrencias where simulada = false;`
+
+## Dados oficiais de risco
+
+As camadas "Áreas de risco" e "Canais e igarapés" vêm da **Setorização de Áreas de Risco Geológico de Belém — revisita 2021** do Serviço Geológico do Brasil (SGB/CPRM): https://rigeo.sgb.gov.br/handle/doc/20761.3
+
+- 76 setores de **inundação/alagamento** com risco Alto ou Muito Alto (pessoas e imóveis expostos por setor)
+- drenagens nomeadas (canais e igarapés) da área continental
+- geometrias simplificadas (~10 m) em `src/data/sgb-risco.ts`
+
+Para regenerar a partir do pacote SIG (`sig_belem_pa_risco_revisita_2021.zip`):
+
+```bash
+python3 scripts/sgb2ts.py SIG/Geopackage/Base_de_Dados.gpkg src/data/sgb-risco.ts 0.0001
+```
+
+A triagem usa esses polígonos para marcar quando uma denúncia cai em setor de risco oficial.

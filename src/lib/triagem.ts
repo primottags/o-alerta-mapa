@@ -240,7 +240,7 @@ export const EXEMPLOS: {
     texto:
       "Bom dia! A rua aqui na passagem tá toda alagada, água no joelho, criança não consegue ir pra escola. Não dá pra passar de carro.",
     bairro: "Jurunas",
-    pos: [-1.463, -48.4935],
+    pos: [-1.4686, -48.4965],
   },
   {
     origem: "audio",

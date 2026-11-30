@@ -12,7 +12,16 @@ export function pontoNoPoligono(p: [number, number], poly: [number, number][]): 
   return dentro;
 }
 
+/** Setor de risco oficial (SGB/CPRM) que contém o ponto, se houver. */
+export function setorDeRisco(lat: number, lng: number) {
+  return AREAS_RISCO.find((r) => pontoNoPoligono([lat, lng], r.poligono)) ?? null;
+}
+
+export function rotuloSetor(s: { codigo: string; grau: string; tipologia: string }): string {
+  return `Risco ${s.grau.toLowerCase()} de ${s.tipologia.toLowerCase()} (SGB ${s.codigo.replace("_", " ")})`;
+}
+
 export function areaDeRisco(lat: number, lng: number): string | null {
-  const a = AREAS_RISCO.find((r) => pontoNoPoligono([lat, lng], r.poligono));
-  return a ? a.nome : null;
+  const s = setorDeRisco(lat, lng);
+  return s ? rotuloSetor(s) : null;
 }

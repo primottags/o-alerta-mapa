@@ -1,3 +1,4 @@
+import { CANAIS_SGB, SETORES_RISCO } from "@/data/sgb-risco";
 // DADOS SIMULADOS para pitch — nenhuma ocorrência abaixo é real.
 export type Categoria = "alagamento" | "lixo";
 export type Status = "recebida" | "encaminhada" | "em_atendimento" | "resolvida";
@@ -108,21 +109,6 @@ export const OCORRENCIAS: Ocorrencia[] = BASE.map(hist);
 
 export const BELEM_CENTER: [number, number] = [-1.4558, -48.4902];
 
-/** Camada ILUSTRATIVA de áreas de risco (aprox.). Formato [lat, lng]. */
-export const AREAS_RISCO: { nome: string; poligono: [number, number][] }[] = [
-  { nome: "Bacia do Una", poligono: [[-1.414, -48.479], [-1.414, -48.461], [-1.441, -48.461], [-1.441, -48.479]] },
-  { nome: "Bacia da Estrada Nova", poligono: [[-1.465, -48.499], [-1.467, -48.472], [-1.481, -48.472], [-1.479, -48.499]] },
-  { nome: "Bacia do Tucunduba", poligono: [[-1.456, -48.465], [-1.456, -48.449], [-1.474, -48.449], [-1.474, -48.465]] },
-  { nome: "Bacia da Tamandaré", poligono: [[-1.456, -48.501], [-1.456, -48.491], [-1.465, -48.491], [-1.465, -48.501]] },
-];
-
-/** Traçados aproximados de canais e igarapés. */
-export const CANAIS: { nome: string; linha: [number, number][] }[] = [
-  { nome: "Canal da Tamandaré", linha: [[-1.4575, -48.5000], [-1.4605, -48.4960], [-1.4630, -48.4925]] },
-  { nome: "Canal da Doca", linha: [[-1.4440, -48.4930], [-1.4435, -48.4880], [-1.4420, -48.4820]] },
-  { nome: "Igarapé do Tucunduba", linha: [[-1.4750, -48.4590], [-1.4700, -48.4580], [-1.4640, -48.4560], [-1.4580, -48.4545]] },
-  { nome: "Canal do Galo", linha: [[-1.4300, -48.4760], [-1.4350, -48.4715], [-1.4385, -48.4665]] },
-  { nome: "Canal do Una", linha: [[-1.4150, -48.4760], [-1.4230, -48.4700], [-1.4300, -48.4650], [-1.4380, -48.4620]] },
-  { nome: "Canal São Joaquim", linha: [[-1.4150, -48.4720], [-1.4190, -48.4695], [-1.4240, -48.4660]] },
-  { nome: "Canal da Estrada Nova", linha: [[-1.4700, -48.4960], [-1.4740, -48.4880], [-1.4760, -48.4800], [-1.4750, -48.4720]] },
-];
+/** Camadas oficiais: SGB/CPRM, Setorização de Risco de Belém (revisita 2021). Ver src/data/sgb-risco.ts. */
+export const AREAS_RISCO = SETORES_RISCO;
+export const CANAIS = CANAIS_SGB;
