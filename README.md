@@ -1,4 +1,4 @@
-# Voz Pública Belém
+# Espia Só
 
 Gostaria de construir esse projeto e deixar um video mostrando como funiona: Contexto do Projeto: App de Reclamações Públicas (estilo Waze)
 
@@ -68,7 +68,7 @@ Ao usar este contexto com outra IA, peça tarefas específicas — por exemplo: 
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://o-alerta-mapa.lovable.app
+**Live app**: https://espia-so.lovable.app
 
 ## Build with Lovable
 
