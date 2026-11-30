@@ -56,7 +56,7 @@ function textoParaTriagem(o: Ocorrencia) {
 }
 
 function Painel() {
-  const { lista } = useOcorrencias();
+  const { lista, fonte } = useOcorrencias();
 
   const dados = useMemo(() => {
     const abertas = lista.filter((o) => o.status !== "resolvida");
@@ -156,7 +156,12 @@ function Painel() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Visão aberta a qualquer cidadão. Gestores públicos têm a versão completa, com alertas e
-          resposta direta. <b className="text-foreground">Dados simulados para a demo.</b>
+          resposta direta.{" "}
+          <b className="text-foreground">
+            {fonte === "online"
+              ? "Atualiza ao vivo. As denúncias de exemplo são simuladas."
+              : "Dados simulados para a demo."}
+          </b>
         </p>
 
         <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-6">

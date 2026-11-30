@@ -88,3 +88,13 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Banco de dados (Supabase)
+
+As denúncias ficam no projeto Supabase `espia-so` (tabela `public.ocorrencias`) e o mapa e o painel atualizam ao vivo.
+
+- Leitura é pública; escrita só pelas funções `registrar_ocorrencia` e `votar_ocorrencia`, que validam os dados.
+- As 18 denúncias de exemplo têm `simulada = true`.
+- Se o banco estiver fora do ar, o app usa os dados locais de `src/lib/mock-data.ts`.
+- Para limpar as denúncias de teste antes do pitch, rode no SQL Editor do Supabase:
+  `delete from public.ocorrencias where simulada = false;`

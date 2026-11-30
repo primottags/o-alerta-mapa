@@ -26,7 +26,7 @@ function icone(cat: Categoria, size: number) {
 }
 
 export default function EspiaMap({ compact = false }: { compact?: boolean }) {
-  const { lista, votos } = useOcorrencias();
+  const { lista, votos, fonte } = useOcorrencias();
   const [camadas, setCamadas] = useState({ risco: true, canais: true, calor: false });
   const [painel, setPainel] = useState(!compact);
   const icons = useMemo(
@@ -67,7 +67,7 @@ export default function EspiaMap({ compact = false }: { compact?: boolean }) {
       </MapContainer>
 
       <div className={`pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-ink/85 px-2 py-0.5 font-bold uppercase tracking-wide text-background ${compact ? "text-[8px]" : "text-[10px]"}`}>
-        ⚠ Dados simulados
+        {fonte === "online" ? "● Ao vivo · com exemplos simulados" : "⚠ Dados simulados"}
       </div>
 
       <div className="absolute right-2 top-2 z-[500] flex flex-col items-end gap-1">
